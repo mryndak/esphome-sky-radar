@@ -1,0 +1,15 @@
+# Used by CI and for local compile checks: the package with the component from this repository.
+substitutions:
+  icao_api_key: "test-key"
+
+external_components:
+  - source:
+      type: local
+      path: components
+
+packages:
+  sky_radar: !include sky-radar.yaml
+
+wifi:
+  ssid: test
+  password: test-password

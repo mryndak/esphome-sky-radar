@@ -1,0 +1,170 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 1057" width="1240" height="1057" font-family="Segoe UI, Roboto, Helvetica, Arial, sans-serif">
+<rect width="1240" height="1057" fill="#0b1117"/>
+<text x="40" y="48" fill="#e6edf3" font-size="26" font-weight="700">Sky Radar — podłączenie ekranu 2.8" (ILI9341 + XPT2046) do ESP32-32U</text>
+<text x="40" y="76" fill="#8b98a7" font-size="15">Ekran i dotyk dzielą jedną magistralę SPI (SCK 18, MOSI 23, MISO 19); każdy ma własny CS. Widok od strony pinów.</text>
+<rect x="140" y="140" width="300" height="650" rx="10" fill="#1e293b" stroke="#475569" stroke-width="2"/>
+<rect x="235" y="90" width="110" height="60" rx="4" fill="#334155" stroke="#475569"/>
+<text x="290" y="115" fill="#94a3b8" font-size="12" text-anchor="middle">antena U.FL</text>
+<rect x="238" y="180" width="104" height="150" rx="4" fill="#0f172a" stroke="#64748b"/>
+<text x="290" y="250" fill="#cbd5e1" font-size="15" text-anchor="middle" font-weight="700">ESP32-32U</text>
+<text x="290" y="270" fill="#64748b" font-size="12" text-anchor="middle">WROOM-32U</text>
+<rect x="260" y="762" width="60" height="22" rx="3" fill="#475569"/>
+<text x="290" y="777" fill="#0f172a" font-size="11" text-anchor="middle">USB</text>
+<circle cx="158" cy="200" r="7" fill="#fbbf24" stroke="#94a3b8"/>
+<text x="172" y="205" fill="#e6edf3" font-size="13" font-weight="700">3V3</text>
+<circle cx="158" cy="230" r="7" fill="#0f172a" stroke="#94a3b8"/>
+<text x="172" y="235" fill="#64748b" font-size="13" font-weight="400">EN</text>
+<circle cx="158" cy="260" r="7" fill="#0f172a" stroke="#94a3b8"/>
+<text x="172" y="265" fill="#64748b" font-size="13" font-weight="400">GPIO36</text>
+<circle cx="158" cy="290" r="7" fill="#0f172a" stroke="#94a3b8"/>
+<text x="172" y="295" fill="#64748b" font-size="13" font-weight="400">GPIO39</text>
+<circle cx="158" cy="320" r="7" fill="#0f172a" stroke="#94a3b8"/>
+<text x="172" y="325" fill="#64748b" font-size="13" font-weight="400">GPIO34</text>
+<circle cx="158" cy="350" r="7" fill="#0f172a" stroke="#94a3b8"/>
+<text x="172" y="355" fill="#64748b" font-size="13" font-weight="400">GPIO35</text>
+<circle cx="158" cy="380" r="7" fill="#0f172a" stroke="#94a3b8"/>
+<text x="172" y="385" fill="#64748b" font-size="13" font-weight="400">GPIO32</text>
+<circle cx="158" cy="410" r="7" fill="#0f172a" stroke="#94a3b8"/>
+<text x="172" y="415" fill="#64748b" font-size="13" font-weight="400">GPIO33</text>
+<circle cx="158" cy="440" r="7" fill="#0f172a" stroke="#94a3b8"/>
+<text x="172" y="445" fill="#64748b" font-size="13" font-weight="400">GPIO25</text>
+<circle cx="158" cy="470" r="7" fill="#fbbf24" stroke="#94a3b8"/>
+<text x="172" y="475" fill="#e6edf3" font-size="13" font-weight="700">GPIO26</text>
+<circle cx="158" cy="500" r="7" fill="#fbbf24" stroke="#94a3b8"/>
+<text x="172" y="505" fill="#e6edf3" font-size="13" font-weight="700">GPIO27</text>
+<circle cx="158" cy="530" r="7" fill="#fbbf24" stroke="#94a3b8"/>
+<text x="172" y="535" fill="#e6edf3" font-size="13" font-weight="700">GPIO14</text>
+<circle cx="158" cy="560" r="7" fill="#0f172a" stroke="#94a3b8"/>
+<text x="172" y="565" fill="#64748b" font-size="13" font-weight="400">GPIO12</text>
+<circle cx="158" cy="590" r="7" fill="#fbbf24" stroke="#94a3b8"/>
+<text x="172" y="595" fill="#e6edf3" font-size="13" font-weight="700">GND</text>
+<circle cx="158" cy="620" r="7" fill="#0f172a" stroke="#94a3b8"/>
+<text x="172" y="625" fill="#64748b" font-size="13" font-weight="400">GPIO13</text>
+<circle cx="158" cy="650" r="7" fill="#0f172a" stroke="#94a3b8"/>
+<text x="172" y="655" fill="#64748b" font-size="13" font-weight="400">GPIO9</text>
+<circle cx="158" cy="680" r="7" fill="#0f172a" stroke="#94a3b8"/>
+<text x="172" y="685" fill="#64748b" font-size="13" font-weight="400">GPIO10</text>
+<circle cx="158" cy="710" r="7" fill="#0f172a" stroke="#94a3b8"/>
+<text x="172" y="715" fill="#64748b" font-size="13" font-weight="400">GPIO11</text>
+<circle cx="158" cy="740" r="7" fill="#0f172a" stroke="#94a3b8"/>
+<text x="172" y="745" fill="#64748b" font-size="13" font-weight="400">5V</text>
+<circle cx="422" cy="200" r="7" fill="#fbbf24" stroke="#94a3b8"/>
+<text x="408" y="205" fill="#e6edf3" font-size="13" text-anchor="end" font-weight="700">GND</text>
+<circle cx="422" cy="230" r="7" fill="#fbbf24" stroke="#94a3b8"/>
+<text x="408" y="235" fill="#e6edf3" font-size="13" text-anchor="end" font-weight="700">GPIO23</text>
+<circle cx="422" cy="260" r="7" fill="#0f172a" stroke="#94a3b8"/>
+<text x="408" y="265" fill="#64748b" font-size="13" text-anchor="end" font-weight="400">GPIO22</text>
+<circle cx="422" cy="290" r="7" fill="#0f172a" stroke="#94a3b8"/>
+<text x="408" y="295" fill="#64748b" font-size="13" text-anchor="end" font-weight="400">GPIO1</text>
+<circle cx="422" cy="320" r="7" fill="#0f172a" stroke="#94a3b8"/>
+<text x="408" y="325" fill="#64748b" font-size="13" text-anchor="end" font-weight="400">GPIO3</text>
+<circle cx="422" cy="350" r="7" fill="#fbbf24" stroke="#94a3b8"/>
+<text x="408" y="355" fill="#e6edf3" font-size="13" text-anchor="end" font-weight="700">GPIO21</text>
+<circle cx="422" cy="380" r="7" fill="#fbbf24" stroke="#94a3b8"/>
+<text x="408" y="385" fill="#e6edf3" font-size="13" text-anchor="end" font-weight="700">GND</text>
+<circle cx="422" cy="410" r="7" fill="#fbbf24" stroke="#94a3b8"/>
+<text x="408" y="415" fill="#e6edf3" font-size="13" text-anchor="end" font-weight="700">GPIO19</text>
+<circle cx="422" cy="440" r="7" fill="#fbbf24" stroke="#94a3b8"/>
+<text x="408" y="445" fill="#e6edf3" font-size="13" text-anchor="end" font-weight="700">GPIO18</text>
+<circle cx="422" cy="470" r="7" fill="#fbbf24" stroke="#94a3b8"/>
+<text x="408" y="475" fill="#e6edf3" font-size="13" text-anchor="end" font-weight="700">GPIO5</text>
+<circle cx="422" cy="500" r="7" fill="#fbbf24" stroke="#94a3b8"/>
+<text x="408" y="505" fill="#e6edf3" font-size="13" text-anchor="end" font-weight="700">GPIO17</text>
+<circle cx="422" cy="530" r="7" fill="#fbbf24" stroke="#94a3b8"/>
+<text x="408" y="535" fill="#e6edf3" font-size="13" text-anchor="end" font-weight="700">GPIO16</text>
+<circle cx="422" cy="560" r="7" fill="#0f172a" stroke="#94a3b8"/>
+<text x="408" y="565" fill="#64748b" font-size="13" text-anchor="end" font-weight="400">GPIO4</text>
+<circle cx="422" cy="590" r="7" fill="#0f172a" stroke="#94a3b8"/>
+<text x="408" y="595" fill="#64748b" font-size="13" text-anchor="end" font-weight="400">GPIO0</text>
+<circle cx="422" cy="620" r="7" fill="#0f172a" stroke="#94a3b8"/>
+<text x="408" y="625" fill="#64748b" font-size="13" text-anchor="end" font-weight="400">GPIO2</text>
+<circle cx="422" cy="650" r="7" fill="#0f172a" stroke="#94a3b8"/>
+<text x="408" y="655" fill="#64748b" font-size="13" text-anchor="end" font-weight="400">GPIO15</text>
+<circle cx="422" cy="680" r="7" fill="#0f172a" stroke="#94a3b8"/>
+<text x="408" y="685" fill="#64748b" font-size="13" text-anchor="end" font-weight="400">GPIO8</text>
+<circle cx="422" cy="710" r="7" fill="#0f172a" stroke="#94a3b8"/>
+<text x="408" y="715" fill="#64748b" font-size="13" text-anchor="end" font-weight="400">GPIO7</text>
+<circle cx="422" cy="740" r="7" fill="#0f172a" stroke="#94a3b8"/>
+<text x="408" y="745" fill="#64748b" font-size="13" text-anchor="end" font-weight="400">GPIO6</text>
+<rect x="800" y="120" width="380" height="564" rx="8" fill="#7f1d1d" stroke="#b91c1c" stroke-width="2"/>
+<rect x="920" y="150" width="240" height="504" rx="4" fill="#020617" stroke="#334155"/>
+<text x="1040" y="392" fill="#e2e8f0" font-size="18" text-anchor="middle" font-weight="700">2.8" TFT 240×320</text>
+<text x="1040" y="416" fill="#94a3b8" font-size="13" text-anchor="middle">ILI9341 + dotyk XPT2046</text>
+<text x="1040" y="436" fill="#64748b" font-size="12" text-anchor="middle">(np. panel HSD028309)</text>
+<path d="M151,200 H110 V815 H470 V160 H810" fill="none" stroke="#ef4444" stroke-width="3" stroke-linejoin="round" opacity="0.92"/>
+<circle cx="151" cy="200" r="3.5" fill="#ef4444"/>
+<path d="M429,200 H488 V196 H810" fill="none" stroke="#94a3b8" stroke-width="3" stroke-linejoin="round" opacity="0.92"/>
+<circle cx="429" cy="200" r="3.5" fill="#94a3b8"/>
+<path d="M429,470 H506 V232 H810" fill="none" stroke="#f97316" stroke-width="3" stroke-linejoin="round" opacity="0.92"/>
+<circle cx="429" cy="470" r="3.5" fill="#f97316"/>
+<path d="M429,500 H524 V268 H810" fill="none" stroke="#a855f7" stroke-width="3" stroke-linejoin="round" opacity="0.92"/>
+<circle cx="429" cy="500" r="3.5" fill="#a855f7"/>
+<path d="M429,530 H542 V304 H810" fill="none" stroke="#ec4899" stroke-width="3" stroke-linejoin="round" opacity="0.92"/>
+<circle cx="429" cy="530" r="3.5" fill="#ec4899"/>
+<path d="M429,230 H560 V340 H810" fill="none" stroke="#3b82f6" stroke-width="3" stroke-linejoin="round" opacity="0.92"/>
+<circle cx="429" cy="230" r="3.5" fill="#3b82f6"/>
+<path d="M429,440 H578 V376 H810" fill="none" stroke="#eab308" stroke-width="3" stroke-linejoin="round" opacity="0.92"/>
+<circle cx="429" cy="440" r="3.5" fill="#eab308"/>
+<path d="M429,350 H596 V412 H810" fill="none" stroke="#f8fafc" stroke-width="3" stroke-linejoin="round" opacity="0.92"/>
+<circle cx="429" cy="350" r="3.5" fill="#f8fafc"/>
+<path d="M429,410 H614 V448 H810" fill="none" stroke="#22c55e" stroke-width="3" stroke-linejoin="round" opacity="0.92"/>
+<circle cx="429" cy="410" r="3.5" fill="#22c55e"/>
+<path d="M429,440 H632 V484 H810" fill="none" stroke="#eab308" stroke-width="3" stroke-linejoin="round" opacity="0.92"/>
+<circle cx="429" cy="440" r="3.5" fill="#eab308"/>
+<path d="M151,530 H90 V829 H650 V520 H810" fill="none" stroke="#06b6d4" stroke-width="3" stroke-linejoin="round" opacity="0.92"/>
+<circle cx="151" cy="530" r="3.5" fill="#06b6d4"/>
+<path d="M429,230 H668 V556 H810" fill="none" stroke="#3b82f6" stroke-width="3" stroke-linejoin="round" opacity="0.92"/>
+<circle cx="429" cy="230" r="3.5" fill="#3b82f6"/>
+<path d="M429,410 H686 V592 H810" fill="none" stroke="#22c55e" stroke-width="3" stroke-linejoin="round" opacity="0.92"/>
+<circle cx="429" cy="410" r="3.5" fill="#22c55e"/>
+<path d="M151,500 H70 V843 H704 V628 H810" fill="none" stroke="#84cc16" stroke-width="3" stroke-linejoin="round" opacity="0.92"/>
+<circle cx="151" cy="500" r="3.5" fill="#84cc16"/>
+<rect x="810" y="151" width="16" height="18" fill="#fbbf24" stroke="#78350f"/>
+<text x="834" y="165" fill="#fff" font-size="14" font-weight="700">VCC</text>
+<text x="794" y="155" fill="#ef4444" font-size="12" text-anchor="end" font-weight="700">3V3</text>
+<rect x="810" y="187" width="16" height="18" fill="#fbbf24" stroke="#78350f"/>
+<text x="834" y="201" fill="#fff" font-size="14" font-weight="700">GND</text>
+<text x="794" y="191" fill="#94a3b8" font-size="12" text-anchor="end" font-weight="700">GND</text>
+<rect x="810" y="223" width="16" height="18" fill="#fbbf24" stroke="#78350f"/>
+<text x="834" y="237" fill="#fff" font-size="14" font-weight="700">CS</text>
+<text x="794" y="227" fill="#f97316" font-size="12" text-anchor="end" font-weight="700">GPIO5</text>
+<rect x="810" y="259" width="16" height="18" fill="#fbbf24" stroke="#78350f"/>
+<text x="834" y="273" fill="#fff" font-size="14" font-weight="700">RESET</text>
+<text x="794" y="263" fill="#a855f7" font-size="12" text-anchor="end" font-weight="700">GPIO17</text>
+<rect x="810" y="295" width="16" height="18" fill="#fbbf24" stroke="#78350f"/>
+<text x="834" y="309" fill="#fff" font-size="14" font-weight="700">DC</text>
+<text x="794" y="299" fill="#ec4899" font-size="12" text-anchor="end" font-weight="700">GPIO16</text>
+<rect x="810" y="331" width="16" height="18" fill="#fbbf24" stroke="#78350f"/>
+<text x="834" y="345" fill="#fff" font-size="14" font-weight="700">SDI(MOSI)</text>
+<text x="794" y="335" fill="#3b82f6" font-size="12" text-anchor="end" font-weight="700">GPIO23</text>
+<rect x="810" y="367" width="16" height="18" fill="#fbbf24" stroke="#78350f"/>
+<text x="834" y="381" fill="#fff" font-size="14" font-weight="700">SCK</text>
+<text x="794" y="371" fill="#eab308" font-size="12" text-anchor="end" font-weight="700">GPIO18</text>
+<rect x="810" y="403" width="16" height="18" fill="#fbbf24" stroke="#78350f"/>
+<text x="834" y="417" fill="#fff" font-size="14" font-weight="700">LED</text>
+<text x="794" y="407" fill="#f8fafc" font-size="12" text-anchor="end" font-weight="700">GPIO21</text>
+<rect x="810" y="439" width="16" height="18" fill="#fbbf24" stroke="#78350f"/>
+<text x="834" y="453" fill="#fff" font-size="14" font-weight="700">SDO(MISO)</text>
+<text x="794" y="443" fill="#22c55e" font-size="12" text-anchor="end" font-weight="700">GPIO19</text>
+<rect x="810" y="475" width="16" height="18" fill="#fbbf24" stroke="#78350f"/>
+<text x="834" y="489" fill="#fff" font-size="14" font-weight="700">T_CLK</text>
+<text x="794" y="479" fill="#eab308" font-size="12" text-anchor="end" font-weight="700">GPIO18</text>
+<rect x="810" y="511" width="16" height="18" fill="#fbbf24" stroke="#78350f"/>
+<text x="834" y="525" fill="#fff" font-size="14" font-weight="700">T_CS</text>
+<text x="794" y="515" fill="#06b6d4" font-size="12" text-anchor="end" font-weight="700">GPIO14</text>
+<rect x="810" y="547" width="16" height="18" fill="#fbbf24" stroke="#78350f"/>
+<text x="834" y="561" fill="#fff" font-size="14" font-weight="700">T_DIN</text>
+<text x="794" y="551" fill="#3b82f6" font-size="12" text-anchor="end" font-weight="700">GPIO23</text>
+<rect x="810" y="583" width="16" height="18" fill="#fbbf24" stroke="#78350f"/>
+<text x="834" y="597" fill="#fff" font-size="14" font-weight="700">T_DO</text>
+<text x="794" y="587" fill="#22c55e" font-size="12" text-anchor="end" font-weight="700">GPIO19</text>
+<rect x="810" y="619" width="16" height="18" fill="#fbbf24" stroke="#78350f"/>
+<text x="834" y="633" fill="#fff" font-size="14" font-weight="700">T_IRQ</text>
+<text x="794" y="623" fill="#84cc16" font-size="12" text-anchor="end" font-weight="700">GPIO27</text>
+<text x="40" y="893" fill="#e6edf3" font-size="17" font-weight="700">Uwagi</text>
+<text x="40" y="921" fill="#cbd5e1" font-size="14">• Zasilanie: VCC do 3V3 ESP32 (lub do 5V — moduł ma własny stabilizator, zworka J1 musi być wtedy otwarta, tak jest fabrycznie).</text>
+<text x="40" y="945" fill="#cbd5e1" font-size="14">• LED (podświetlenie) przez GPIO21 — jasność regulowana PWM. Gdy ekran jest ciemny: na próbę LED wprost do 3V3.</text>
+<text x="40" y="969" fill="#cbd5e1" font-size="14">• Dotyk XPT2046 korzysta z tych samych linii SPI co ekran (SCK, MOSI, MISO) — osobny jest tylko T_CS i T_IRQ.</text>
+<text x="40" y="993" fill="#cbd5e1" font-size="14">• Opcjonalnie: pasywny brzęczyk — GPIO26 → (+), GND → (−) — dla alarmów krytycznych.</text>
+<text x="40" y="1017" fill="#cbd5e1" font-size="14">• GPIO5 to pin „strapping”: jako CS ekranu działa poprawnie; nie dokładaj na nim rezystora do masy.</text>
+</svg>

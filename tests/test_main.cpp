@@ -7,9 +7,12 @@
 #include <string>
 
 #include "adsb.h"
+#include "airport_info.h"
 #include "alerts.h"
 #include "classify.h"
 #include "geo.h"
+#include "gesture.h"
+#include "layout.h"
 #include "json_stream.h"
 #include "metar.h"
 #include "notam.h"
@@ -722,6 +725,137 @@ TEST(test_alerts) {
   for (const Alert &a : mgr.items()) CHECK(!a.manual);
 }
 
+// ---------------------------------------------------------------- touch
+
+TEST(test_gesture) {
+  GestureRecognizer g;
+  // Tap with a little resistive jitter.
+  g.down(100, 100, 0);
+  g.move(104, 97, 40);
+  Gesture t = g.up(120);
+  CHECK(t.type == GestureType::TAP);
+  CHECK(t.x == 100 && t.y == 100);
+
+  // Swipe left / right / up / down.
+  g.down(200, 150, 0);
+  g.move(150, 155, 60);
+  g.move(90, 160, 120);
+  CHECK(g.up(180).type == GestureType::SWIPE_LEFT);
+  g.down(30, 150, 0);
+  g.move(150, 140, 100);
+  CHECK(g.up(150).type == GestureType::SWIPE_RIGHT);
+  g.down(120, 250, 0);
+  g.move(125, 150, 100);
+  CHECK(g.up(150).type == GestureType::SWIPE_UP);
+  g.down(120, 60, 0);
+  g.move(118, 200, 100);
+  CHECK(g.up(150).type == GestureType::SWIPE_DOWN);
+
+  // Diagonal or too short: nothing.
+  g.down(50, 50, 0);
+  g.move(110, 110, 100);
+  CHECK(g.up(150).type == GestureType::NONE);
+  g.down(50, 50, 0);
+  g.move(80, 52, 100);
+  CHECK(g.up(150).type == GestureType::NONE);
+
+  // Long press fires once while held, release gives nothing more.
+  g.down(60, 60, 1000);
+  CHECK(g.poll(1500).type == GestureType::NONE);
+  g.move(63, 62, 1600);
+  CHECK(g.poll(1850).type == GestureType::LONG_PRESS);
+  CHECK(g.poll(1900).type == GestureType::NONE);
+  CHECK(g.up(2000).type == GestureType::NONE);
+  // Long hold without polling still counts as a long press on release.
+  g.down(60, 60, 0);
+  CHECK(g.up(900).type == GestureType::LONG_PRESS);
+  // Moved finger never becomes a long press.
+  g.down(60, 60, 0);
+  g.move(120, 60, 100);
+  CHECK(g.poll(1000).type == GestureType::NONE);
+  CHECK(g.up(1100).type == GestureType::SWIPE_RIGHT);
+  // Up without down.
+  CHECK(g.up(10).type == GestureType::NONE);
+}
+
+TEST(test_layout) {
+  int x, y;
+  CHECK(radar_project(HOME_LAT, HOME_LON, 25, HOME_LAT, HOME_LON, x, y));
+  CHECK(x == layout::RADAR_CX && y == layout::RADAR_CY);
+  double lat, lon;
+  destination(HOME_LAT, HOME_LON, 90, 12.5, lat, lon);  // half range, east
+  CHECK(radar_project(HOME_LAT, HOME_LON, 25, lat, lon, x, y));
+  CHECK(std::abs(x - (layout::RADAR_CX + layout::RADAR_R / 2)) <= 1);
+  CHECK(std::abs(y - layout::RADAR_CY) <= 1);
+  destination(HOME_LAT, HOME_LON, 0, 30, lat, lon);
+  CHECK(!radar_project(HOME_LAT, HOME_LON, 25, lat, lon, x, y));
+
+  std::vector<Aircraft> list;
+  Aircraft a;
+  destination(HOME_LAT, HOME_LON, 90, 12.5, a.lat, a.lon);
+  list.push_back(a);
+  destination(HOME_LAT, HOME_LON, 270, 12.5, a.lat, a.lon);
+  list.push_back(a);
+  CHECK(radar_hit(list, HOME_LAT, HOME_LON, 25, layout::RADAR_CX + layout::RADAR_R / 2 + 6, layout::RADAR_CY - 5) == 0);
+  CHECK(radar_hit(list, HOME_LAT, HOME_LON, 25, layout::RADAR_CX - layout::RADAR_R / 2, layout::RADAR_CY + 10) == 1);
+  CHECK(radar_hit(list, HOME_LAT, HOME_LON, 25, layout::RADAR_CX, layout::RADAR_CY - 80) == -1);
+
+  CHECK(list_row_hit(layout::LIST_Y0 - 1, 0, 5) == -1);
+  CHECK(list_row_hit(layout::LIST_Y0 + 1, 0, 5) == 0);
+  CHECK(list_row_hit(layout::LIST_Y0 + layout::LIST_ROW_H * 2 + 3, 3, 9) == 5);
+  CHECK(list_row_hit(layout::LIST_Y0 + layout::LIST_ROW_H * 4 + 3, 0, 4) == -1);
+  CHECK(alert_card_hit(layout::ALERT_Y0 + 10, 0, 3) == 0);
+  CHECK(alert_card_hit(layout::ALERT_Y0 + layout::ALERT_CARD_H + 2, 0, 3) == -1);  // in the gap
+  CHECK(alert_card_hit(layout::ALERT_Y0 + layout::ALERT_CARD_H + layout::ALERT_GAP + 1, 1, 3) == 2);
+}
+
+// ---------------------------------------------------------------- airport lookup
+
+TEST(test_airport_info) {
+  // Real answer of https://aviationweather.gov/api/data/airport?ids=EPKK,EPRZ&format=json (12 Dec 2026).
+  const char *json = R"([{"icaoId":"EPKK","iataId":"KRK","faaId":null,"name":"KRAKOW/J PAUL II INTERNATIONAL","state":"ML","country":"PL","source":"Intl","type":"ARP","lat":50.0766,"lon":19.7892,"elev":237,"magdec":"--","owner":"P","rwyNum":"1","rwyLength":"L","rwyType":"H","services":"S","tower":"T","beacon":null,"passengers":"7390","freqs":"ATIS,126.13;TWR,123.25","priority":"2","runways":[{"id":"07/25","dimension":"8366x197","surface":"H","alignment":72}]},
+{"icaoId":"EPRZ","iataId":"RZE","faaId":null,"name":"RZESZOW/JASIONKA AIRPORT","state":"PP","country":"PL","source":"Intl","type":"ARP","lat":50.1101,"lon":22.0255,"elev":206,"magdec":"--","owner":"P","rwyNum":"1","rwyLength":"L","rwyType":"H","services":"S","tower":"T","beacon":null,"freqs":"ATIS,124.95;TWR,126.8","priority":"2","runways":[{"id":"09/27","dimension":"10499x148","surface":"H","alignment":85}]}])";
+  JsonDocument filter, doc;
+  airport_info_build_filter(filter);
+  StringReader r(json);
+  std::vector<Airport> aps;
+  std::vector<FrequencyList> fl;
+  for_each_array_element(r, doc, filter, [&](JsonObject o) {
+    Airport ap;
+    FrequencyList f;
+    if (parse_airport_info(o, ap, f, 6.0f)) {
+      aps.push_back(ap);
+      fl.push_back(f);
+    }
+  }, 5);
+  CHECK(aps.size() == 2);
+  if (aps.size() < 2) return;
+  const Airport &krk = aps[0];
+  CHECK(krk.icao == "EPKK");
+  CHECK(krk.iata == "KRK");
+  CHECK(krk.name == "Krakow");
+  CHECK(krk.elevation_ft == 778);
+  CHECK(krk.runway_ends.size() == 2);
+  CHECK(krk.runway_ends[0].name == "07");
+  CHECK(krk.runway_ends[1].name == "25");
+  CHECK_NEAR(krk.runway_ends[0].heading, 78, 0.5);
+  CHECK_NEAR(distance_km(krk.runway_ends[0].lat, krk.runway_ends[0].lon, krk.runway_ends[1].lat, krk.runway_ends[1].lon),
+             2.55, 0.02);
+  CHECK_NEAR(distance_km(krk.lat, krk.lon, 50.0766, 19.7892), 0, 0.01);
+  CHECK(fl[0].size() == 3);
+  CHECK(fl[0][0].first == "ATIS" && fl[0][0].second == "126.130");
+  CHECK(fl[0][1].first == "TWR" && fl[0][1].second == "123.250");
+  CHECK(fl[0][2].second == "121.500");
+
+  // Synthesised EPRZ runway lands close to the surveyed one.
+  const Airport &rze = aps[1];
+  Airport real = eprz();
+  CHECK_NEAR(rze.runway_ends[1].heading, real.runway_ends[1].heading, 1.0);
+  CHECK(distance_km(rze.runway_ends[1].lat, rze.runway_ends[1].lon, real.runway_ends[1].lat, real.runway_ends[1].lon) < 0.3);
+  CHECK(distance_km(rze.runway_ends[0].lat, rze.runway_ends[0].lon, real.runway_ends[0].lat, real.runway_ends[0].lon) < 0.3);
+  CHECK(rze.name == "Rzeszow/Jasionka Airport" || rze.name == "Rzeszow");
+}
+
 int main() {
   RUN(test_geo);
   RUN(test_classify);
@@ -734,6 +868,9 @@ int main() {
   RUN(test_movements);
   RUN(test_traffic_merge);
   RUN(test_alerts);
+  RUN(test_gesture);
+  RUN(test_layout);
+  RUN(test_airport_info);
   printf("\n%d checks, %d failed\n", g_checks, g_failed);
   return g_failed == 0 ? 0 : 1;
 }

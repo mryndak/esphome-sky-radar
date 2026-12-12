@@ -5,7 +5,7 @@
 CXX ?= g++
 ARDUINOJSON_VERSION := 7.4.3
 SRC_DIR := ../components/sky_radar
-CORE := classify adsb ogn metar notam routes traffic alerts
+CORE := classify adsb ogn metar notam routes traffic alerts gesture layout airport_info
 SRCS := test_main.cpp $(addprefix $(SRC_DIR)/,$(addsuffix .cpp,$(CORE)))
 CXXFLAGS ?= -std=gnu++17 -O1 -g -Wall -Wextra -Wno-unused-parameter -Wno-maybe-uninitialized -Wno-stringop-truncation -fsanitize=address,undefined
 CPPFLAGS += -I$(SRC_DIR) -I.

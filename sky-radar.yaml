@@ -1,0 +1,489 @@
+# Sky Radar - ESP32 + 2.8" ILI9341 240x320 SPI TFT with XPT2046 touch.
+# Package: include it from your device file (see example-device.yaml) together with the external component.
+#
+# Wiring (see docs/wiring.svg):
+#   TFT  VCC->3V3*, GND->GND, CS->GPIO5, RESET->GPIO17, DC->GPIO16, SDI(MOSI)->GPIO23, SCK->GPIO18,
+#        LED->GPIO21, SDO(MISO)->GPIO19
+#   Touch T_CLK->GPIO18, T_CS->GPIO14, T_DIN->GPIO23, T_DO->GPIO19, T_IRQ->GPIO27
+#   (*) or 5V with the J1 jumper open, see docs/wiring.md
+
+substitutions:
+  name: sky-radar
+  friendly_name: Sky Radar
+  # Radar centre (Niechobrz by default) and range in km.
+  latitude: "49.9823"
+  longitude: "21.8690"
+  range_km: "25"
+  timezone: Europe/Warsaw
+  # ICAO API Data Service key for NOTAMs (optional, leave empty to disable).
+  icao_api_key: ""
+  # Touch calibration (raw XPT2046 values, see docs/touch-calibration.md).
+  touch_x_min: "280"
+  touch_x_max: "3860"
+  touch_y_min: "340"
+  touch_y_max: "3860"
+  touch_swap_xy: "false"
+  touch_mirror_x: "false"
+  touch_mirror_y: "false"
+
+esphome:
+  name: ${name}
+  friendly_name: ${friendly_name}
+  min_version: 2026.11.0
+  project:
+    name: mryndak.sky-radar
+    version: "1.0.0"
+
+esp32:
+  board: esp32dev
+  framework:
+    type: esp-idf
+
+logger:
+  level: INFO
+
+api:
+  actions:
+    - action: set_alert
+      variables:
+        title: string
+        message: string
+        severity: string
+        minutes: int
+      then:
+        - lambda: id(radar).set_manual_alert("ha", title, message, severity, minutes);
+    - action: clear_alert
+      then:
+        - lambda: id(radar).clear_manual_alert("");
+    - action: show_screen
+      variables:
+        screen: string
+      then:
+        - lambda: id(radar).set_screen_by_name(screen);
+    - action: set_location
+      variables:
+        latitude: float
+        longitude: float
+      then:
+        - lambda: id(radar).set_location(latitude, longitude);
+    - action: set_airport
+      variables:
+        icao: string
+      then:
+        - lambda: id(radar).set_airport_icao(icao);
+
+ota:
+  - platform: esphome
+
+time:
+  - platform: sntp
+    id: sntp_time
+    timezone: ${timezone}
+
+spi:
+  clk_pin: GPIO18
+  mosi_pin: GPIO23
+  miso_pin: GPIO19
+
+output:
+  - platform: ledc
+    pin: GPIO21
+    id: backlight_pwm
+  # Optional passive buzzer on GPIO26 for critical alerts.
+  - platform: ledc
+    pin: GPIO26
+    id: buzzer_pwm
+
+light:
+  - platform: monochromatic
+    output: backlight_pwm
+    name: Podświetlenie
+    id: backlight
+    restore_mode: ALWAYS_ON
+    default_transition_length: 250ms
+
+font:
+  - file: "gfonts://Roboto Condensed"
+    id: f_small
+    size: 11
+    glyphsets: [GF_Latin_Core]
+  - file: "gfonts://Roboto Condensed@700"
+    id: f_medium
+    size: 13
+    glyphsets: [GF_Latin_Core]
+  - file: "gfonts://Roboto Condensed@700"
+    id: f_large
+    size: 17
+    glyphsets: [GF_Latin_Core]
+  - file: "gfonts://Roboto Condensed@700"
+    id: f_xlarge
+    size: 24
+    glyphsets: [GF_Latin_Core]
+
+display:
+  - platform: mipi_spi
+    id: tft
+    model: ILI9341
+    cs_pin: GPIO5
+    dc_pin: GPIO16
+    reset_pin: GPIO17
+    data_rate: 40MHz
+    # ESP32 without PSRAM: draw in 4 slices of 38 kB.
+    buffer_size: 25%
+    update_interval: 1s
+    lambda: id(radar).draw(it);
+
+touchscreen:
+  - platform: xpt2046
+    id: touch
+    display: tft
+    cs_pin: GPIO14
+    interrupt_pin: GPIO27
+    update_interval: 40ms
+    threshold: 400
+    calibration:
+      x_min: ${touch_x_min}
+      x_max: ${touch_x_max}
+      y_min: ${touch_y_min}
+      y_max: ${touch_y_max}
+    # If touches land mirrored or rotated, adjust: swap_xy / mirror_x / mirror_y.
+    transform:
+      swap_xy: ${touch_swap_xy}
+      mirror_x: ${touch_mirror_x}
+      mirror_y: ${touch_mirror_y}
+    # Raw values for calibration: set logger level to DEBUG and touch the corners.
+    on_touch:
+      - logger.log:
+          level: DEBUG
+          format: "Dotyk x=%d y=%d, surowe x=%d y=%d"
+          args: [touch.x, touch.y, touch.x_raw, touch.y_raw]
+
+sky_radar:
+  id: radar
+  latitude: ${latitude}
+  longitude: ${longitude}
+  range: ${range_km}
+  time_id: sntp_time
+  touchscreen_id: touch
+  backlight_id: backlight
+  font_small: f_small
+  font_medium: f_medium
+  font_large: f_large
+  font_xlarge: f_xlarge
+  notam:
+    api_key: ${icao_api_key}
+    # Extra NOTAM locations next to the watched airport: the FIR (EPWW covers all of Poland).
+    locations: EPWW
+  on_alert:
+    - homeassistant.event:
+        event: esphome.sky_radar_alert
+        data:
+          severity: !lambda return severity;
+          title: !lambda return title;
+          text: !lambda return text;
+          key: !lambda return key;
+    - if:
+        condition:
+          and:
+            - lambda: return severity == "critical";
+            - switch.is_on: buzzer_enabled
+        then:
+          - rtttl.play: "alert:d=8,o=6,b=180:c,e,g,c7,p,c,e,g,c7"
+  on_movement:
+    - homeassistant.event:
+        event: esphome.sky_radar_movement
+        data:
+          type: !lambda return type;
+          callsign: !lambda return callsign;
+          runway: !lambda return runway;
+          other: !lambda return other;
+
+rtttl:
+  output: buzzer_pwm
+
+# ------------------------------------------------------------------ Home Assistant entities
+
+sensor:
+  - platform: template
+    name: Samoloty w zasięgu
+    icon: mdi:airplane
+    unit_of_measurement: ""
+    state_class: measurement
+    accuracy_decimals: 0
+    update_interval: 10s
+    lambda: return id(radar).count_total();
+  - platform: template
+    name: Loty rejsowe
+    icon: mdi:airplane-takeoff
+    state_class: measurement
+    accuracy_decimals: 0
+    update_interval: 10s
+    lambda: return id(radar).count_kind(sky_radar::Kind::AIRLINE);
+  - platform: template
+    name: Loty GA i śmigłowce
+    icon: mdi:helicopter
+    state_class: measurement
+    accuracy_decimals: 0
+    update_interval: 10s
+    lambda: return id(radar).count_kind(sky_radar::Kind::GA) + id(radar).count_kind(sky_radar::Kind::HELI);
+  - platform: template
+    name: Szybowce i paralotnie
+    icon: mdi:paragliding
+    state_class: measurement
+    accuracy_decimals: 0
+    update_interval: 10s
+    lambda: return id(radar).count_kind(sky_radar::Kind::GLIDER) + id(radar).count_kind(sky_radar::Kind::PARA);
+  - platform: template
+    name: Loty wojskowe
+    icon: mdi:shield-airplane
+    state_class: measurement
+    accuracy_decimals: 0
+    update_interval: 10s
+    lambda: return id(radar).count_kind(sky_radar::Kind::MILITARY);
+  - platform: template
+    name: Najbliższy samolot odległość
+    icon: mdi:map-marker-distance
+    unit_of_measurement: km
+    device_class: distance
+    state_class: measurement
+    accuracy_decimals: 1
+    update_interval: 10s
+    lambda: return id(radar).nearest_distance_km();
+  - platform: template
+    name: Najbliższy samolot wysokość
+    icon: mdi:altimeter
+    unit_of_measurement: ft
+    device_class: distance
+    state_class: measurement
+    accuracy_decimals: 0
+    update_interval: 10s
+    lambda: return id(radar).nearest_altitude_ft();
+  - platform: template
+    name: Lądowania dziś
+    icon: mdi:airplane-landing
+    state_class: total
+    accuracy_decimals: 0
+    update_interval: 30s
+    lambda: return id(radar).movements_today(true);
+  - platform: template
+    name: Starty dziś
+    icon: mdi:airplane-takeoff
+    state_class: total
+    accuracy_decimals: 0
+    update_interval: 30s
+    lambda: return id(radar).movements_today(false);
+  - platform: template
+    name: Aktywne NOTAM-y
+    icon: mdi:file-alert
+    accuracy_decimals: 0
+    update_interval: 60s
+    lambda: return id(radar).notam_count();
+  - platform: template
+    name: Alerty
+    icon: mdi:alert
+    accuracy_decimals: 0
+    update_interval: 5s
+    lambda: return id(radar).alert_count(1);
+  # Home Assistant's home location, for the "use HA location" button.
+  - platform: homeassistant
+    id: ha_home_lat
+    entity_id: zone.home
+    attribute: latitude
+    internal: true
+  - platform: homeassistant
+    id: ha_home_lon
+    entity_id: zone.home
+    attribute: longitude
+    internal: true
+  - platform: wifi_signal
+    name: WiFi sygnał
+    update_interval: 60s
+
+text_sensor:
+  - platform: template
+    name: Najbliższy lot
+    icon: mdi:airplane-marker
+    update_interval: 10s
+    lambda: return id(radar).nearest_text();
+  - platform: template
+    name: Wybrany lot
+    icon: mdi:airplane-search
+    update_interval: 5s
+    lambda: return id(radar).selected_text();
+  - platform: template
+    name: Status lotniska
+    icon: mdi:airport
+    update_interval: 30s
+    lambda: return id(radar).airport_status_text();
+  - platform: template
+    name: Nazwa lotniska
+    icon: mdi:airport
+    update_interval: 30s
+    lambda: return id(radar).get_airport_name();
+  - platform: template
+    name: Pas w użyciu
+    icon: mdi:road-variant
+    update_interval: 60s
+    lambda: return id(radar).runway_in_use();
+  - platform: template
+    name: Ostatni start lub lądowanie
+    icon: mdi:airplane-clock
+    update_interval: 15s
+    lambda: return id(radar).last_movement_text();
+  - platform: template
+    name: METAR
+    icon: mdi:weather-cloudy
+    update_interval: 120s
+    lambda: return id(radar).metar_text();
+  - platform: template
+    name: Wiatr
+    icon: mdi:weather-windy
+    update_interval: 120s
+    lambda: return id(radar).wind_text();
+  - platform: template
+    name: Częstotliwości radiowe
+    icon: mdi:radio-tower
+    update_interval: 300s
+    lambda: return id(radar).frequencies_text();
+  - platform: template
+    name: Alert
+    icon: mdi:alert-octagon
+    update_interval: 5s
+    lambda: return id(radar).alert_text();
+
+binary_sensor:
+  - platform: template
+    name: Lotnisko zamknięte
+    icon: mdi:airplane-off
+    device_class: problem
+    lambda: return id(radar).airport_closed();
+  - platform: template
+    name: Emergency w zasięgu
+    icon: mdi:alarm-light
+    device_class: safety
+    lambda: return id(radar).emergency_nearby();
+  - platform: template
+    name: Wojsko w zasięgu
+    icon: mdi:shield-airplane
+    lambda: return id(radar).military_nearby();
+  - platform: template
+    name: Dane ADS-B
+    device_class: connectivity
+    entity_category: diagnostic
+    lambda: return id(radar).adsb_ok();
+  - platform: template
+    name: Połączenie OGN
+    device_class: connectivity
+    entity_category: diagnostic
+    lambda: return id(radar).ogn_connected();
+
+select:
+  - platform: template
+    name: Ekran
+    icon: mdi:monitor
+    options: [Radar, Lista, Szczegóły, Lotnisko, Alerty]
+    lambda: return id(radar).get_screen_name();
+    update_interval: 2s
+    set_action:
+      - lambda: id(radar).set_screen_by_name(x);
+
+number:
+  - platform: template
+    name: Zasięg
+    icon: mdi:radar
+    unit_of_measurement: km
+    min_value: 5
+    max_value: 150
+    step: 5
+    mode: box
+    lambda: return id(radar).get_range_km();
+    update_interval: 5s
+    set_action:
+      - lambda: id(radar).set_range_km(x);
+  - platform: template
+    name: Szerokość geograficzna
+    icon: mdi:latitude
+    entity_category: config
+    min_value: -90
+    max_value: 90
+    step: 0.0001
+    mode: box
+    lambda: return id(radar).get_latitude();
+    update_interval: 30s
+    set_action:
+      - lambda: id(radar).set_location(x, id(radar).get_longitude());
+  - platform: template
+    name: Długość geograficzna
+    icon: mdi:longitude
+    entity_category: config
+    min_value: -180
+    max_value: 180
+    step: 0.0001
+    mode: box
+    lambda: return id(radar).get_longitude();
+    update_interval: 30s
+    set_action:
+      - lambda: id(radar).set_location(id(radar).get_latitude(), x);
+
+text:
+  - platform: template
+    name: Lotnisko ICAO
+    icon: mdi:airport
+    entity_category: config
+    mode: text
+    min_length: 4
+    max_length: 4
+    lambda: return id(radar).get_airport_icao();
+    update_interval: 10s
+    set_action:
+      - lambda: id(radar).set_airport_icao(x);
+
+switch:
+  - platform: template
+    name: Automatyczne przełączanie ekranów
+    icon: mdi:autorenew
+    lambda: return id(radar).get_auto_cycle();
+    turn_on_action:
+      - lambda: id(radar).set_auto_cycle(true);
+    turn_off_action:
+      - lambda: id(radar).set_auto_cycle(false);
+  - platform: template
+    id: buzzer_enabled
+    name: Brzęczyk alarmów
+    icon: mdi:volume-high
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
+
+button:
+  - platform: template
+    name: Odśwież dane
+    icon: mdi:refresh
+    on_press:
+      - lambda: id(radar).refresh();
+  - platform: template
+    name: Następny samolot
+    icon: mdi:skip-next
+    on_press:
+      - lambda: id(radar).select_next();
+  - platform: template
+    name: Potwierdź alerty
+    icon: mdi:check-all
+    on_press:
+      - lambda: id(radar).ack_alerts();
+      - rtttl.stop
+  - platform: template
+    name: Lokalizacja z Home Assistant
+    icon: mdi:home-map-marker
+    entity_category: config
+    on_press:
+      - lambda: |-
+          if (!std::isnan(id(ha_home_lat).state) && !std::isnan(id(ha_home_lon).state))
+            id(radar).set_location(id(ha_home_lat).state, id(ha_home_lon).state);
+  - platform: template
+    name: Przywróć ustawienia z YAML
+    icon: mdi:restore
+    entity_category: config
+    on_press:
+      - lambda: id(radar).reset_settings();
+  - platform: restart
+    name: Restart

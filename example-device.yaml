@@ -1,0 +1,23 @@
+# Copy this file to /config/esphome/ in Home Assistant (ESPHome Device Builder) and adjust the values.
+substitutions:
+  name: sky-radar
+  friendly_name: Sky Radar
+  latitude: "49.9823"      # your position (also changeable later from Home Assistant)
+  longitude: "21.8690"
+  range_km: "25"
+  icao_api_key: !secret icao_api_key   # optional: NOTAMs from the ICAO API Data Service; "" to disable
+
+external_components:
+  - source: github://mryndak/esphome-sky-radar@v1.0.0
+    components: [sky_radar]
+
+packages:
+  sky_radar: github://mryndak/esphome-sky-radar/sky-radar.yaml@v1.0.0
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+
+api:
+  encryption:
+    key: !secret sky_radar_api_key
