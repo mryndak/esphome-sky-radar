@@ -859,7 +859,7 @@ void SkyRadar::handle_gesture_(const Gesture &g) {
   switch (screen_) {
     case SCREEN_RADAR:
       if (g.type == GestureType::SWIPE_UP) {  // zoom in
-        for (int i = 3; i >= 0; i--)
+        for (int i = static_cast<int>(sizeof(RANGE_STEPS) / sizeof(RANGE_STEPS[0])) - 1; i >= 0; i--)
           if (RANGE_STEPS[i] < range_km_ - 0.5f) {
             set_range_km(RANGE_STEPS[i]);
             break;
@@ -1020,9 +1020,9 @@ void SkyRadar::cycle_brightness() {
   show_toast(t);
 }
 
-void SkyRadar::show_toast(const std::string &text, uint32_t ms) {
-  toast_ = text;
-  toast_until_ = millis() + ms;
+// Status messages go to the log only: pop-ups over the radar were distracting.
+void SkyRadar::show_toast(const std::string &text) {
+  ESP_LOGI(TAG, "%s", text.c_str());
   redraw_requested_ = true;
 }
 

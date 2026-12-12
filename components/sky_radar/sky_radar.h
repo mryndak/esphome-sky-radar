@@ -136,7 +136,7 @@ class SkyRadar : public Component
   void ack_alerts();
   void refresh();
   void cycle_brightness();
-  void show_toast(const std::string &text, uint32_t ms = 1500);
+  void show_toast(const std::string &text);
   /// severity: "info", "warning", "critical". minutes: 0 = until cleared.
   void set_manual_alert(const std::string &key, const std::string &title, const std::string &text,
                         const std::string &severity, int minutes);
@@ -237,7 +237,6 @@ class SkyRadar : public Component
   void draw_airport_(display::Display &it);
   void draw_alerts_(display::Display &it);
   void draw_footer_(display::Display &it, const char *hint);
-  void draw_toast_(display::Display &it);
   void draw_aircraft_icon_(display::Display &it, const Aircraft &a, int x, int y, Color c);
   std::string fmt_time_(int64_t epoch, bool with_day = false) const;
   bool banner_visible_() const;
@@ -331,8 +330,6 @@ class SkyRadar : public Component
   char selected_id_[12]{};
   int list_scroll_{0};
   int alert_scroll_{0};
-  std::string toast_;
-  uint32_t toast_until_{0};
   uint8_t brightness_idx_{0};
   GestureRecognizer gestures_;
   bool touch_active_{false};

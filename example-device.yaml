@@ -9,11 +9,11 @@ substitutions:
   icao_api_key: ""
 
 external_components:
-  - source: github://mryndak/esphome-sky-radar@v1.0.0
+  - source: github://mryndak/esphome-sky-radar@main
     components: [sky_radar]
 
 packages:
-  sky_radar: github://mryndak/esphome-sky-radar/sky-radar.yaml@v1.0.0
+  sky_radar: github://mryndak/esphome-sky-radar/sky-radar.yaml@main
 
 wifi:
   ssid: !secret wifi_ssid

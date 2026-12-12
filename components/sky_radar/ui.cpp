@@ -191,7 +191,6 @@ void SkyRadar::draw(Display &it) {
   }
   draw_status_bar_(it);
   if (banner_visible_()) draw_banner_(it);
-  draw_toast_(it);
 }
 
 void SkyRadar::draw_status_bar_(Display &it) {
@@ -250,15 +249,6 @@ void SkyRadar::draw_banner_(Display &it) {
 void SkyRadar::draw_footer_(Display &it, const char *hint) {
   it.filled_rectangle(0, FOOTER_Y, W, H - FOOTER_Y, C_PANEL);
   it.print(W / 2, FOOTER_Y + (H - FOOTER_Y) / 2, f_small_, C_DIM, TextAlign::CENTER, hint);
-}
-
-void SkyRadar::draw_toast_(Display &it) {
-  if (toast_.empty() || millis() > toast_until_) return;
-  int w = text_width(it, f_medium_, toast_.c_str()) + 24;
-  int x = (W - w) / 2, y = 132;
-  it.filled_rectangle(x, y, w, 28, C_PANEL);
-  it.rectangle(x, y, w, 28, C_DIM);
-  it.print(W / 2, y + 14, f_medium_, C_TEXT, TextAlign::CENTER, toast_.c_str());
 }
 
 // ------------------------------------------------------------------ radar
