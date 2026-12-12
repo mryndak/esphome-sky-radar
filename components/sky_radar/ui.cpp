@@ -191,7 +191,6 @@ void SkyRadar::draw(Display &it) {
   }
   draw_status_bar_(it);
   if (banner_visible_()) draw_banner_(it);
-  draw_toast_(it);
 }
 
 void SkyRadar::draw_status_bar_(Display &it) {
@@ -252,15 +251,6 @@ void SkyRadar::draw_footer_(Display &it, const char *hint) {
   it.print(W / 2, FOOTER_Y + (H - FOOTER_Y) / 2, f_small_, C_DIM, TextAlign::CENTER, hint);
 }
 
-void SkyRadar::draw_toast_(Display &it) {
-  if (toast_.empty() || millis() > toast_until_) return;
-  int w = text_width(it, f_medium_, toast_.c_str()) + 24;
-  int x = (W - w) / 2, y = 132;
-  it.filled_rectangle(x, y, w, 28, C_PANEL);
-  it.rectangle(x, y, w, 28, C_DIM);
-  it.print(W / 2, y + 14, f_medium_, C_TEXT, TextAlign::CENTER, toast_.c_str());
-}
-
 // ------------------------------------------------------------------ radar
 
 void SkyRadar::draw_aircraft_icon_(Display &it, const Aircraft &a, int x, int y, Color c) {
@@ -308,22 +298,90 @@ void SkyRadar::draw_aircraft_icon_(Display &it, const Aircraft &a, int x, int y,
   it.filled_triangle(nx, ny, tx, ty, lx, ly, c);
 }
 
+// Rotating beam with a fading afterglow, drawn under the grid and the traffic.
+void SkyRadar::draw_sweep_(Display &it, float angle) {
+  const int cx = RADAR_CX, cy = RADAR_CY, r = RADAR_R - 1;
+  auto pt = [&](float deg, int &x, int &y) {
+    const float a = deg * static_cast<float>(DEG2RAD);
+    x = cx + static_cast<int>(std::lround(r * std::sin(a)));
+    y = cy - static_cast<int>(std::lround(r * std::cos(a)));
+  };
+  // 12 wedges of 4 degrees behind the beam, from bright to background.
+  const int steps = 12;
+  for (int k = steps - 1; k >= 0; k--) {
+    const float a1 = angle - (k + 1) * 4.0f, a2 = angle - k * 4.0f;
+    const float f = 1.0f - static_cast<float>(k) / steps;  // 1 next to the beam
+    const Color c(static_cast<uint8_t>(5 + 12 * f * f), static_cast<uint8_t>(8 + 70 * f * f),
+                  static_cast<uint8_t>(12 + 34 * f * f));
+    int x1, y1, x2, y2;
+    pt(a1, x1, y1);
+    pt(a2, x2, y2);
+    it.filled_triangle(cx, cy, x1, y1, x2, y2, c);
+  }
+  int bx, by;
+  pt(angle, bx, by);
+  it.line(cx, cy, bx, by, Color(74, 222, 128));
+}
+
+// Reserved airspace outlines, clipped to the radar circle: red for R / ADHOC / D, amber for the rest;
+// dim while only planned.
+void SkyRadar::draw_zones_(Display &it) {
+  const int64_t now = epoch_now_();
+  const long r2 = static_cast<long>(RADAR_R) * RADAR_R;
+  for (const Zone &z : zones_) {
+    if (z.n < 3) continue;
+    const bool hard = strcmp(z.type, "R") == 0 || strcmp(z.type, "ADHOC") == 0 || strcmp(z.type, "D") == 0;
+    const bool active = zone_active(z, now);
+    Color c = hard ? (active ? Color(220, 60, 60) : Color(110, 40, 40)) : (active ? Color(200, 140, 40) : Color(95, 75, 30));
+    int px = 0, py = 0;
+    for (int k = 0; k <= z.n; k++) {
+      int x, y;
+      radar_project(home_lat_, home_lon_, range_km_, z.lat[k % z.n], z.lon[k % z.n], x, y);
+      if (k > 0) {
+        // Plot the segment point by point, skipping what falls outside the circle (2 px dashes when planned).
+        const int dx = x - px, dy = y - py;
+        const int steps = std::min(600, std::max(std::abs(dx), std::abs(dy)));
+        for (int i = 0; i <= steps; i++) {
+          if (!active && (i / 2) % 2) continue;
+          const int qx = px + (steps ? dx * i / steps : 0), qy = py + (steps ? dy * i / steps : 0);
+          const long ex = qx - RADAR_CX, ey = qy - RADAR_CY;
+          if (ex * ex + ey * ey <= r2) it.draw_pixel_at(qx, qy, c);
+        }
+      }
+      px = x;
+      py = y;
+    }
+  }
+}
+
 void SkyRadar::draw_radar_(Display &it) {
   const int cx = RADAR_CX, cy = RADAR_CY, r = RADAR_R;
-  // Rings and cross.
-  it.circle(cx, cy, r / 3, C_GRID);
-  it.circle(cx, cy, 2 * r / 3, C_GRID);
+  const bool sweep_on = sweep_ && display_ != nullptr;
+  const float sweep_angle =
+      sweep_on ? 360.0f * static_cast<float>(millis() % sweep_period_ms_) / static_cast<float>(sweep_period_ms_) : 0;
+  if (sweep_on) draw_sweep_(it, sweep_angle);
+  // Rings at round distances (e.g. 10/20/30 km inside a 40 km outer ring), outer ring = range.
+  static const float NICE[] = {1, 2, 2.5f, 5, 10, 20, 25, 50};
+  float ring_step = NICE[0];
+  for (float s : NICE)
+    if (range_km_ / s >= 2.5f) ring_step = s;
+  char b[16];
+  for (float d = ring_step; d < range_km_ - 0.01f; d += ring_step) {
+    const int rr = static_cast<int>(std::lround(r * d / range_km_));
+    it.circle(cx, cy, rr, C_GRID);
+    snprintf(b, sizeof(b), "%g", d);
+    it.print(cx + 3, cy - rr, f_small_, Color(47, 107, 82), TextAlign::TOP_LEFT, b);
+  }
   it.circle(cx, cy, r, C_GRID_OUT);
   dashed_line(it, cx, cy - r, cx, cy + r, C_GRID);
   dashed_line(it, cx - r, cy, cx + r, cy, C_GRID);
   it.print(cx, cy - r - 1, f_small_, C_GREEN, TextAlign::BOTTOM_CENTER, "N");
-  char b[16];
-  snprintf(b, sizeof(b), "%.0f", range_km_ / 3);
-  it.print(cx + 3, cy - r / 3, f_small_, Color(47, 107, 82), TextAlign::TOP_LEFT, b);
   snprintf(b, sizeof(b), "%.0f km", range_km_);
   it.print(cx + 3, cy - r, f_small_, Color(47, 107, 82), TextAlign::TOP_LEFT, b);
   it.horizontal_line(cx - 3, cy, 7, C_TEXT);
   it.line(cx, cy - 3, cx, cy + 3, C_TEXT);
+
+  draw_zones_(it);
 
   // Airport and runway(s) with the extended centre line of the runway in use.
   for (size_t i = 0; i + 1 < airport_.runway_ends.size(); i += 2) {
@@ -354,6 +412,16 @@ void SkyRadar::draw_radar_(Display &it) {
     if (!radar_project(home_lat_, home_lon_, range_km_, a.lat, a.lon, x, y)) continue;
     Color c = kind_color(a);
     if (a.emergency != Emergency::NONE && blink) c = Color(255, 255, 255);
+    if (sweep_on) {
+      // "Echo": a halo that fades during the first ~40 degrees after the beam has passed.
+      const float behind = std::fmod(sweep_angle - static_cast<float>(a.bearing) + 720.0f, 360.0f);
+      if (behind < 40.0f) {
+        const float f = 1.0f - behind / 40.0f;
+        it.circle(x, y, 9 - static_cast<int>(3 * f), Color(static_cast<uint8_t>(20 + 60 * f),
+                                                          static_cast<uint8_t>(60 + 170 * f),
+                                                          static_cast<uint8_t>(40 + 90 * f)));
+      }
+    }
     draw_aircraft_icon_(it, a, x, y, c);
     const bool sel = strcmp(a.id, selected_id_) == 0;
     if (sel) {
