@@ -237,6 +237,8 @@ class SkyRadar : public Component
   void draw_airport_(display::Display &it);
   void draw_alerts_(display::Display &it);
   void draw_footer_(display::Display &it, const char *hint);
+  void label_box_(display::Display &it, int x, int y, display::BaseFont *f, Color c, display::TextAlign align,
+                  const char *s);
   void draw_aircraft_icon_(display::Display &it, const Aircraft &a, int x, int y, Color c);
   std::string fmt_time_(int64_t epoch, bool with_day = false) const;
   bool banner_visible_() const;

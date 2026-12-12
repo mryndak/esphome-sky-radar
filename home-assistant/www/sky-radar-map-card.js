@@ -22,7 +22,7 @@
  *   show_ground: false       # vehicles / aircraft on the ground
  */
 
-const CARD_VERSION = "1.0.1";
+const CARD_VERSION = "1.0.2";
 const LEAFLET_VER = "1.9.4";
 const LEAFLET_JS = `https://unpkg.com/leaflet@${LEAFLET_VER}/dist/leaflet.js`;
 const LEAFLET_CSS = `https://unpkg.com/leaflet@${LEAFLET_VER}/dist/leaflet.css`;
@@ -33,17 +33,17 @@ const FT_M = 0.3048;
 const EARTH_KM = 6371.0;
 
 const KINDS = {
-  AIRLINE: { name: "rejsowy", color: "#22d3ee" },
-  GA: { name: "GA", color: "#4ade80" },
-  HELI: { name: "śmigłowiec", color: "#e879f9" },
-  GLIDER: { name: "szybowiec", color: "#facc15" },
-  PARA: { name: "paralotnia", color: "#f59e0b" },
-  BALLOON: { name: "balon", color: "#f59e0b" },
-  MILITARY: { name: "wojskowy", color: "#fb923c" },
+  AIRLINE: { name: "rejsowy", color: "#38e1ff" },
+  GA: { name: "GA", color: "#a3e635" },
+  HELI: { name: "śmigłowiec", color: "#ff6bd5" },
+  GLIDER: { name: "szybowiec", color: "#ffe14d" },
+  PARA: { name: "paralotnia", color: "#ff9a3c" },
+  BALLOON: { name: "balon", color: "#ff9a3c" },
+  MILITARY: { name: "wojskowy", color: "#b79cff" },
   DRONE: { name: "dron", color: "#e2e8f0" },
   GROUND: { name: "naziemny", color: "#94a3b8" },
 };
-const EMERGENCY = "#ef4444";
+const EMERGENCY = "#ff4d4d";
 
 const ESRI = "https://server.arcgisonline.com/ArcGIS/rest/services/";
 const ESRI_ATTR = "Tiles &copy; Esri, HERE, Garmin, &copy; OpenStreetMap contributors";
