@@ -42,6 +42,9 @@ Więcej: [docs/wiring.md](docs/wiring.md).
 
 ## Ekrany i gesty
 
+Na radarze wiązka obiega ekran co 4 s (samolot przy przejściu wiązki rozbłyska) — można to wyłączyć
+przełącznikiem *Animacja radaru* w Home Assistant albo w YAML (`sweep: enabled: false`).
+
 Pięć ekranów: **Radar**, **Lista**, **Szczegóły**, **Lotnisko**, **Alerty**. Projekt interfejsu:
 [docs/ui-design.md](docs/ui-design.md).
 
@@ -69,24 +72,41 @@ wojsko — pomarańczowo-czerwony, emergency — czerwony (miga).
 | Szybowce, paralotnie, małe GA (FLARM) | [Open Glider Network](https://www.glidernet.org), strumień APRS | nie |
 | Trasy lotów | [adsbdb.com](https://www.adsbdb.com) | nie |
 | METAR i dane lotnisk | [aviationweather.gov](https://aviationweather.gov/data/api/) | nie |
+| Strefy (TRA, TSA, D, R, ADHOC) — plan użycia przestrzeni | [PAŻP airspace.pansa.pl](https://airspace.pansa.pl) (AUP/UUP) | nie |
 | NOTAM | [ICAO API Data Service](https://applications.icao.int/dataservices/) lub własny URL | **tak** |
 
 OGN respektuje flagi „no tracking” i „stealth”. Starty i lądowania są wykrywane z ADS-B (faza lotu względem osi pasa),
 nie z rozkładu.
 
+### Strefy PAŻP (bez klucza)
+
+Co 10 minut urządzenie pobiera z publicznej mapy PAŻP aktualny plan użycia przestrzeni (UUP): strefy zarezerwowane
+lub aktywne dziś, z wysokościami, godzinami, jednostką i uwagami (często z numerem NOTAM, np. `NOT.D8667/26`).
+Strefy w zasięgu są rysowane na radarze (czerwone: R/ADHOC/D, pomarańczowe: TRA/TSA; przerywane — tylko planowane),
+a alerty pojawiają się, gdy aktywna strefa jest nad Tobą albo w pobliżu aktywuje się strefa R/ADHOC/D.
+To źródło działa tylko dla Polski i nie obejmuje zamknięć lotnisk — te są w NOTAM-ach.
+
 ### NOTAM
 
-Darmowe, otwarte źródło NOTAM bez klucza nie istnieje. Domyślnie używany jest ICAO API Data Service — załóż konto,
-weź klucz i wpisz go w `icao_api_key`. Ścieżkę zapytania możesz zmienić (`notam: url:`), jeśli ICAO ją zmieni lub masz
+Darmowe, otwarte źródło NOTAM bez klucza nie istnieje. Domyślnie używany jest ICAO API Data Service — załóż konto
+i weź klucz. Klucz możesz wpisać **w Home Assistant** (encja *Klucz ICAO API (NOTAM)* w konfiguracji urządzenia —
+zapisuje się w pamięci flash, do HA wraca tylko maska `********`; puste pole przywraca klucz z YAML) albo w YAML
+(`icao_api_key`). Ścieżkę zapytania możesz zmienić (`notam: url:`), jeśli ICAO ją zmieni lub masz
 własne źródło zwracające ten sam format JSON (pola `id`, `location`, `Qcode`, `message`, `all`, `startdate`, `enddate`).
+**Limit:** rejestracja w ICAO daje jednorazowo 100 darmowych zapytań na klucz; kolejne są płatne (pakiety
+w sklepie ICAO). Dlatego NOTAM-y są pobierane domyślnie co 12 h (`notam: interval:`), czas ostatniego zapytania jest
+zapisywany we flash (restart nie zużywa zapytania), a stuknięcie „odśwież” pobiera NOTAM-y najwyżej raz na 30 min.
+Zapytanie jest wykonywane od razu tylko po zmianie lotniska, lokalizacji albo klucza. Przy 12 h darmowa pula
+wystarcza na ok. 7 tygodni.
+
 Placeholdery: `{api_key}`, `{locations}` (obserwowane lotnisko + `locations`, domyślnie `EPWW`), `{icao}`.
 Bez klucza NOTAM-y są wyłączone, reszta działa.
 
 ## Instalacja
 
 1. W ESPHome Device Builder (Home Assistant) utwórz urządzenie i wklej [example-device.yaml](example-device.yaml).
-2. Do `secrets.yaml` dodaj `wifi_ssid`, `wifi_password`, `sky_radar_api_key` (klucz szyfrowania API) i opcjonalnie
-   `icao_api_key` (albo wpisz `""`).
+2. Do `secrets.yaml` dodaj `wifi_ssid`, `wifi_password` i `sky_radar_api_key` (klucz szyfrowania API).
+   Klucz ICAO do NOTAM-ów najprościej wpisać później w Home Assistant.
 3. Ustaw swoje `latitude` / `longitude`, wgraj przez USB, potem przez OTA.
 4. Skalibruj dotyk: [docs/touch-calibration.md](docs/touch-calibration.md).
 
@@ -104,6 +124,8 @@ Urządzenie łączy się natywnym API ESPHome. Encje (nazwy po polsku):
   samolot (odległość, wysokość), lądowania i starty dziś, aktywne NOTAM-y, alerty, WiFi.
 - **Tekstowe:** najbliższy lot, wybrany lot, status lotniska, nazwa lotniska, pas w użyciu, ostatni start/lądowanie,
   METAR, wiatr, częstotliwości radiowe, alert.
+- **Konfiguracja:** klucz ICAO API (NOTAM) — pole hasła.
+- **Strefy:** aktywne strefy w pobliżu (liczba) i ich lista (tekst).
 - **Binarne:** lotnisko zamknięte, emergency w zasięgu, wojsko w zasięgu, dane ADS-B, połączenie OGN.
 - **Sterowanie:** ekran (select), zasięg, szerokość i długość geograficzna, lotnisko ICAO (pole tekstowe),
   automatyczne przełączanie ekranów, brzęczyk, podświetlenie (light), przyciski: odśwież, następny samolot,

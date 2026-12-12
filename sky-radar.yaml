@@ -130,7 +130,8 @@ display:
     data_rate: 40MHz
     # ESP32 without PSRAM: draw in 4 slices of 38 kB.
     buffer_size: 25%
-    update_interval: 1s
+    # Refreshes are driven by sky_radar (radar sweep animation, instant reaction to touch).
+    update_interval: never
     lambda: id(radar).draw(it);
 
 touchscreen:
@@ -166,6 +167,10 @@ sky_radar:
   time_id: sntp_time
   touchscreen_id: touch
   backlight_id: backlight
+  display_id: tft
+  sweep:
+    period: 4s           # one revolution of the beam
+    frame_interval: 125ms  # ~8 frames/s on the radar screen
   font_small: f_small
   font_medium: f_medium
   font_large: f_large
@@ -279,6 +284,12 @@ sensor:
     update_interval: 60s
     lambda: return id(radar).notam_count();
   - platform: template
+    name: Aktywne strefy w pobliżu
+    icon: mdi:shield-alert-outline
+    accuracy_decimals: 0
+    update_interval: 60s
+    lambda: return id(radar).zone_count(true);
+  - platform: template
     name: Alerty
     icon: mdi:alert
     accuracy_decimals: 0
@@ -345,6 +356,11 @@ text_sensor:
     icon: mdi:radio-tower
     update_interval: 300s
     lambda: return id(radar).frequencies_text();
+  - platform: template
+    name: Strefy aktywne
+    icon: mdi:shield-alert-outline
+    update_interval: 60s
+    lambda: return id(radar).zones_text();
   - platform: template
     name: Alert
     icon: mdi:alert-octagon
@@ -438,7 +454,28 @@ text:
     set_action:
       - lambda: id(radar).set_airport_icao(x);
 
+  - platform: template
+    name: Klucz ICAO API (NOTAM)
+    icon: mdi:key
+    entity_category: config
+    mode: password
+    min_length: 0
+    max_length: 95
+    # The key is never sent back to Home Assistant, only a mask. Empty: use the YAML key.
+    lambda: return id(radar).notam_api_key_masked();
+    update_interval: 60s
+    set_action:
+      - lambda: id(radar).set_notam_api_key(x);
+
 switch:
+  - platform: template
+    name: Animacja radaru
+    icon: mdi:radar
+    lambda: return id(radar).get_sweep_enabled();
+    turn_on_action:
+      - lambda: id(radar).set_sweep_enabled(true);
+    turn_off_action:
+      - lambda: id(radar).set_sweep_enabled(false);
   - platform: template
     name: Automatyczne przełączanie ekranów
     icon: mdi:autorenew

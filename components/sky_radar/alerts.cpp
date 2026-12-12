@@ -139,7 +139,8 @@ static std::string fmt_alt(int32_t ft) {
 }
 
 void build_alerts(AlertManager &mgr, const std::vector<Aircraft> &visible, const std::vector<Notam> &notams,
-                  const Airport &ap, const FeedStatus &feeds, int64_t now, const AlertOptions &opt) {
+                  const Airport &ap, const FeedStatus &feeds, int64_t now, const AlertOptions &opt,
+                  const std::vector<Zone> *zones) {
   mgr.begin_cycle();
 
   // Emergencies.
@@ -197,6 +198,34 @@ void build_alerts(AlertManager &mgr, const std::vector<Aircraft> &visible, const
     } else if (soon && n.severity == Severity::CRITICAL) {
       mgr.raise(std::string("notam:") + n.id, Severity::WARNING, "Zaplanowane: " + title, n.text, "notam", now,
                 n.start, n.end);
+    }
+  }
+
+  // Airspace reservations (PAŻP use plan): zones over home, active restricted / danger zones nearby,
+  // and zones over home that start within 24 h.
+  if (zones != nullptr) {
+    for (const Zone &z : *zones) {
+      const bool active = zone_active(z, now);
+      const bool hard = strcmp(z.type, "R") == 0 || strcmp(z.type, "ADHOC") == 0 || strcmp(z.type, "D") == 0;
+      char text[112];
+      if (z.inside)
+        snprintf(text, sizeof(text), "%s-%s%s%s%s%s", z.lower, z.upper, z.unit[0] ? " · " : "", z.unit,
+                 z.remarks[0] ? " · " : "", z.remarks);
+      else
+        snprintf(text, sizeof(text), "%s-%s · %.0f km%s%s", z.lower, z.upper, z.dist_km, z.remarks[0] ? " · " : "",
+                 z.remarks);
+      char title[64];
+      const std::string key = std::string("zone:") + z.designator;
+      if (active && (z.inside || hard)) {
+        if (z.inside)
+          snprintf(title, sizeof(title), "Strefa nad Tobą: %s (%s)", z.designator, z.type);
+        else
+          snprintf(title, sizeof(title), "Strefa %s aktywna (%s)", z.designator, z.type);
+        mgr.raise(key, zone_severity(z, now), title, text, "PAŻP", now, z.start, z.end);
+      } else if (!active && z.inside && z.start > now) {
+        snprintf(title, sizeof(title), "Zaplanowana strefa nad Tobą: %s", z.designator);
+        mgr.raise(key, Severity::INFO, title, text, "PAŻP", now, z.start, z.end);
+      }
     }
   }
 

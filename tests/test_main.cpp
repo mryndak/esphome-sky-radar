@@ -8,6 +8,8 @@
 
 #include "adsb.h"
 #include "airport_info.h"
+#include "airspace.h"
+#include "airspace_sample.h"
 #include "alerts.h"
 #include "classify.h"
 #include "geo.h"
@@ -856,6 +858,70 @@ TEST(test_airport_info) {
   CHECK(rze.name == "Rzeszow/Jasionka Airport" || rze.name == "Rzeszow");
 }
 
+// ---------------------------------------------------------------- PAŻP airspace use plan
+
+static std::vector<Zone> zones_for(double lat, double lon, double max_km, int64_t now) {
+  JsonDocument filter, doc;
+  airspace_build_filter(filter);
+  StringReader r(AIRSPACE_SAMPLE);
+  std::vector<Zone> out;
+  for_each_array_element(r, doc, filter, [&](JsonObject o) {
+    Zone z;
+    if (parse_zone(o, lat, lon, max_km, now, z)) out.push_back(z);
+  }, 50);
+  return out;
+}
+
+static const Zone *zone_named(const std::vector<Zone> &v, const char *d) {
+  for (const Zone &z : v)
+    if (strcmp(z.designator, d) == 0) return &z;
+  return nullptr;
+}
+
+TEST(test_airspace) {
+  CHECK(zone_level_ft("GND") == 0);
+  CHECK(zone_level_ft("A061") == 6100);
+  CHECK(zone_level_ft("F095") == 9500);
+  const int64_t noon = parse_iso8601("2026-12-12T12:00:00Z");
+  auto v = zones_for(49.9823, 21.8690, 100, noon);
+  CHECK(v.size() == 3);
+  const Zone *z694 = zone_named(v, "EPTR694");
+  const Zone *r135 = zone_named(v, "EPR135");
+  const Zone *t130 = zone_named(v, "EPTR130B");
+  CHECK(z694 && r135 && t130);
+  if (!z694 || !r135 || !t130) return;
+  CHECK_NEAR(z694->dist_km, 22.4, 0.2);
+  CHECK(!z694->inside);
+  CHECK(strcmp(z694->type, "TRA") == 0);
+  CHECK(strcmp(z694->lower, "F145") == 0 && strcmp(z694->upper, "F285") == 0);
+  CHECK(!z694->activated);
+  CHECK(z694->n >= 3 && z694->n <= ZONE_PTS);
+  CHECK(strcmp(r135->type, "ADHOC") == 0);
+  CHECK(r135->activated);
+  CHECK(strcmp(r135->remarks, "NOT.D8667/26") == 0);
+  CHECK_NEAR(r135->dist_km, 50.5, 0.3);
+  CHECK(zone_active(*r135, noon));
+  CHECK(zone_severity(*r135, noon) == Severity::INFO);  // 50 km away
+  CHECK(strcmp(t130->unit, "ZZSG") == 0);
+
+  CHECK(zones_for(49.9823, 21.8690, 30, noon).size() == 1);
+
+  // Inside EPTR130B (its centroid) and inside EPR135.
+  auto in = zones_for(49.466188, 21.677141, 10, noon);
+  const Zone *t = zone_named(in, "EPTR130B");
+  CHECK(t != nullptr && t->inside && t->dist_km == 0);
+  auto in2 = zones_for(51.598055, 23.311900, 10, noon);
+  const Zone *r = zone_named(in2, "EPR135");
+  CHECK(r != nullptr && r->inside);
+  if (r) CHECK(zone_severity(*r, noon) == Severity::WARNING);
+
+  // After the reservations end (06:00Z next day) nothing is left; before: upcoming within 24 h is kept.
+  CHECK(zones_for(49.9823, 21.8690, 100, parse_iso8601("2026-12-13T07:00:00Z")).empty());
+  auto early = zones_for(49.9823, 21.8690, 100, parse_iso8601("2026-12-12T01:00:00Z"));
+  CHECK(early.size() == 3);
+  if (!early.empty()) CHECK(!zone_active(early[0], parse_iso8601("2026-12-12T01:00:00Z")));
+}
+
 int main() {
   RUN(test_geo);
   RUN(test_classify);
@@ -871,6 +937,7 @@ int main() {
   RUN(test_gesture);
   RUN(test_layout);
   RUN(test_airport_info);
+  RUN(test_airspace);
   printf("\n%d checks, %d failed\n", g_checks, g_failed);
   return g_failed == 0 ? 0 : 1;
 }

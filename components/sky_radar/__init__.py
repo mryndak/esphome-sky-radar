@@ -61,6 +61,12 @@ CONF_ALERTS = "alerts"
 CONF_MILITARY_INFO = "military_info"
 CONF_AIR_DEFENCE_WARNING = "air_defence_warning"
 CONF_ON_ALERT = "on_alert"
+CONF_AIRSPACE = "airspace"
+DEFAULT_AIRSPACE_URL = "https://airspace.pansa.pl/map-configuration/uup"
+CONF_DISPLAY_ID = "display_id"
+CONF_SWEEP = "sweep"
+CONF_PERIOD = "period"
+CONF_FRAME_INTERVAL = "frame_interval"
 CONF_ON_MOVEMENT = "on_movement"
 
 DEFAULT_ADSB_URL = "https://api.adsb.lol/v2/point/{lat}/{lon}/{radius}"
@@ -141,6 +147,19 @@ CONFIG_SCHEMA = cv.Schema(
         cv.Required(CONF_FONT_LARGE): cv.use_id(font.Font),
         cv.Required(CONF_FONT_XLARGE): cv.use_id(font.Font),
         cv.Optional(CONF_TOUCHSCREEN_ID): cv.use_id(cg.esphome_ns.namespace("touchscreen").class_("Touchscreen")),
+        # Display refreshed by the component (set its update_interval to never): radar sweep animation.
+        cv.Optional(CONF_DISPLAY_ID): cv.use_id(cg.esphome_ns.namespace("display").class_("Display")),
+        cv.Optional(CONF_SWEEP, default={}): cv.Schema(
+            {
+                cv.Optional(CONF_ENABLED, default=True): cv.boolean,
+                cv.Optional(CONF_PERIOD, default="4s"): cv.All(
+                    cv.positive_time_period_milliseconds, cv.Range(min=cv.TimePeriod(seconds=1))
+                ),
+                cv.Optional(CONF_FRAME_INTERVAL, default="125ms"): cv.All(
+                    cv.positive_time_period_milliseconds, cv.Range(min=cv.TimePeriod(milliseconds=50))
+                ),
+            }
+        ),
         cv.Optional(CONF_BACKLIGHT_ID): cv.use_id(cg.esphome_ns.namespace("light").class_("LightState")),
         cv.Optional(CONF_ADSB, default={}): cv.Schema(
             {
@@ -172,10 +191,21 @@ CONFIG_SCHEMA = cv.Schema(
                 cv.Optional(CONF_URL, default=DEFAULT_NOTAM_URL): cv.string_strict,
                 cv.Optional(CONF_API_KEY, default=""): cv.sensitive(cv.string),
                 cv.Optional(CONF_LOCATIONS, default="EPWW"): cv.string,  # extra to the airport
-                cv.Optional(CONF_INTERVAL, default="180min"): cv.All(
-                    cv.positive_time_period_milliseconds, cv.Range(min=cv.TimePeriod(minutes=5))
+                # ICAO gives 100 free calls in total: 12 h makes them last ~7 weeks.
+                cv.Optional(CONF_INTERVAL, default="12h"): cv.All(
+                    cv.positive_time_period_milliseconds, cv.Range(min=cv.TimePeriod(minutes=30))
                 ),
                 cv.Optional(CONF_ENABLED): cv.boolean,
+            }
+        ),
+        # PAŻP airspace use plan (Poland): reserved / active zones, free and keyless.
+        cv.Optional(CONF_AIRSPACE, default={}): cv.Schema(
+            {
+                cv.Optional(CONF_ENABLED, default=True): cv.boolean,
+                cv.Optional(CONF_URL, default=DEFAULT_AIRSPACE_URL): cv.string_strict,
+                cv.Optional(CONF_INTERVAL, default="10min"): cv.All(
+                    cv.positive_time_period_milliseconds, cv.Range(min=cv.TimePeriod(minutes=2))
+                ),
             }
         ),
         cv.Optional(CONF_ROUTES, default={}): cv.Schema(
@@ -223,6 +253,10 @@ async def to_code(config):
     )
     if CONF_TOUCHSCREEN_ID in config:
         cg.add(var.set_touchscreen(await cg.get_variable(config[CONF_TOUCHSCREEN_ID])))
+    if CONF_DISPLAY_ID in config:
+        cg.add(var.set_display(await cg.get_variable(config[CONF_DISPLAY_ID])))
+    sw = config[CONF_SWEEP]
+    cg.add(var.set_sweep(sw[CONF_ENABLED], sw[CONF_PERIOD].total_milliseconds, sw[CONF_FRAME_INTERVAL].total_milliseconds))
     if CONF_BACKLIGHT_ID in config:
         cg.add(var.set_backlight(await cg.get_variable(config[CONF_BACKLIGHT_ID])))
 
@@ -244,6 +278,8 @@ async def to_code(config):
             notam[CONF_INTERVAL].total_milliseconds,
         )
     )
+    asp = config[CONF_AIRSPACE]
+    cg.add(var.set_airspace(asp[CONF_ENABLED], asp[CONF_URL], asp[CONF_INTERVAL].total_milliseconds))
     routes = config[CONF_ROUTES]
     cg.add(var.set_routes(routes[CONF_ENABLED], routes[CONF_URL]))
 

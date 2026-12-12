@@ -6,6 +6,7 @@
 #include <vector>
 
 #include "types.h"
+#include "airspace.h"
 
 namespace esphome {
 namespace sky_radar {
@@ -73,7 +74,8 @@ struct AlertOptions {
 
 /// Rebuild the automatic alerts. `notams` are already filtered for relevance.
 void build_alerts(AlertManager &mgr, const std::vector<Aircraft> &visible, const std::vector<Notam> &notams,
-                  const Airport &ap, const FeedStatus &feeds, int64_t now, const AlertOptions &opt);
+                  const Airport &ap, const FeedStatus &feeds, int64_t now, const AlertOptions &opt,
+                  const std::vector<Zone> *zones = nullptr);
 
 /// Airport state from the NOTAMs: closed now? Else the next closure start/end within the window (0 if none).
 struct AirportState {

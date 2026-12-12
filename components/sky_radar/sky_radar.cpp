@@ -2,6 +2,7 @@
 
 #include <cmath>
 #include <cstdio>
+#include <algorithm>
 #include <cctype>
 #include <cstring>
 
@@ -34,6 +35,12 @@ struct SavedSettings {
   char icao[5];
 } __attribute__((packed));
 static const uint32_t SETTINGS_MAGIC = 0x534B5901;
+
+struct SavedKey {
+  uint32_t magic;
+  char key[96];
+} __attribute__((packed));
+static const uint32_t KEY_MAGIC = 0x534B4B01;
 
 static const char *const TAG = "sky_radar";
 static const char *const VERSION = "1.0.0";
@@ -79,6 +86,8 @@ void SkyRadar::apply_location_locked_(double lat, double lon) {
   traffic_.set_home(lat, lon);
   traffic_.clear();
   notams_.clear();  // relevance depends on the position
+  notam_force_ = true;
+  zones_.clear();
   selected_id_[0] = 0;
 }
 
@@ -117,6 +126,7 @@ void SkyRadar::set_airport_icao(const std::string &icao_in) {
       pending_airport_.clear();
       metar_ = Metar();
       notams_.clear();
+      notam_force_ = true;
       airport_changed_ = true;
     } else {
       pending_airport_ = icao;
@@ -141,9 +151,42 @@ void SkyRadar::reset_settings() {
   set_range_km(yaml_range_);
   SavedSettings s{};
   pref_.save(&s);  // magic 0: nothing saved
+  set_notam_api_key("");
   ogn_reconnect_ = true;
   refresh_requested_ = true;
   show_toast("Ustawienia z YAML");
+}
+
+void SkyRadar::set_notam_api_key(const std::string &key_in) {
+  std::string key;
+  for (char c : key_in)
+    if (!isspace(static_cast<unsigned char>(c))) key += c;
+  if (key.size() >= sizeof(SavedKey::key)) {
+    ESP_LOGW(TAG, "NOTAM API key too long");
+    return;
+  }
+  if (!key.empty() && key.find_first_not_of('*') == std::string::npos) return;  // the mask sent back unchanged
+  {
+    std::lock_guard<std::mutex> lock(mutex_);
+    notam_api_key_ = key.empty() ? yaml_notam_key_ : key;
+    notam_enabled_ = !key.empty() || yaml_notam_enabled_;
+    feeds_.notam_enabled = notam_enabled_;
+    feeds_.notam_failures = 0;
+    if (!notam_enabled_) notams_.clear();
+    notam_force_ = notam_enabled_.load();
+  }
+  SavedKey s{};
+  s.magic = KEY_MAGIC;
+  strncpy(s.key, key.c_str(), sizeof(s.key) - 1);
+  key_pref_.save(&s);
+  ESP_LOGI(TAG, "NOTAM API key %s", key.empty() ? "cleared (YAML key in use)" : "set from Home Assistant");
+  refresh_requested_ = true;
+  show_toast(key.empty() ? "Klucz NOTAM usunięty" : "Klucz NOTAM zapisany");
+}
+
+std::string SkyRadar::notam_api_key_masked() {
+  std::lock_guard<std::mutex> lock(mutex_);
+  return notam_api_key_.empty() ? "" : "********";
 }
 
 std::string SkyRadar::get_airport_icao() {
@@ -216,6 +259,20 @@ void SkyRadar::setup() {
     saved.icao[4] = 0;
     if (saved.icao[0] && airport_.icao != saved.icao) pending_airport_ = saved.icao;
   }
+  yaml_notam_enabled_ = notam_enabled_;
+  yaml_notam_key_ = notam_api_key_;
+  notam_ts_pref_ = global_preferences->make_preference<int64_t>(fnv1_hash("sky_radar_notam_ts"));
+  if (!notam_ts_pref_.load(&last_notam_epoch_)) last_notam_epoch_ = 0;
+  key_pref_ = global_preferences->make_preference<SavedKey>(fnv1_hash("sky_radar_notam_key"));
+  SavedKey saved_key{};
+  if (key_pref_.load(&saved_key) && saved_key.magic == KEY_MAGIC) {
+    saved_key.key[sizeof(saved_key.key) - 1] = 0;
+    if (saved_key.key[0]) {
+      ESP_LOGI(TAG, "Using NOTAM API key set from Home Assistant");
+      notam_api_key_ = saved_key.key;
+      notam_enabled_ = true;
+    }
+  }
   traffic_.set_home(home_lat_, home_lon_);
   traffic_.set_range_km(range_km_);
   traffic_.set_airport(&airport_);
@@ -255,6 +312,14 @@ void SkyRadar::loop() {
     last_process_ms_ = now;
     process_();
   }
+  if (display_ != nullptr) {
+    const bool animate = sweep_ && screen_ == SCREEN_RADAR;
+    const uint32_t frame = animate ? sweep_frame_ms_ : 1000;
+    if (redraw_requested_.exchange(false) || now - last_frame_ms_ >= frame) {
+      last_frame_ms_ = now;
+      display_->update();
+    }
+  }
   if (auto_cycle_ && now - last_cycle_ms_ >= 15000 && !touch_active_) {
     last_cycle_ms_ = now;
     // Cycle the overview screens only.
@@ -282,7 +347,7 @@ void SkyRadar::process_() {
     routes_.expire(now_ms, ROUTE_MAX_AGE_MS);
     feeds_.ogn_connected = ogn_connected_;
     build_alerts(alerts_, traffic_.visible(), now > 0 ? notams_ : std::vector<Notam>{}, airport_, feeds_, now,
-                 alert_opt_);
+                 alert_opt_, now > 0 ? &zones_ : nullptr);
     airport_state_ = now > 0 ? airport_state(notams_, airport_, now, 24 * 3600) : AirportState();
   }
   ensure_selection_();
@@ -383,7 +448,8 @@ std::string SkyRadar::expand_url_(const std::string &tpl, const char *callsign) 
 }
 
 void SkyRadar::net_task_() {
-  uint32_t last_adsb = 0, last_route = 0, last_airport_try = 0;
+  uint32_t last_adsb = 0, last_route = 0, last_airport_try = 0, last_airspace = 0;
+  bool first_airspace = true;
   bool first_metar = true, first_notam = true;
   for (;;) {
     vTaskDelay(pdMS_TO_TICKS(250));
@@ -398,7 +464,8 @@ void SkyRadar::net_task_() {
     if (!pending.empty() && (refresh || now - last_airport_try >= 60000 || last_airport_try == 0)) {
       last_airport_try = now;
       fetch_airport_(pending);
-      first_metar = first_notam = true;
+      first_metar = true;
+      notam_force_ = true;
     }
 
     if (adsb_enabled_ && (last_adsb == 0 || now - last_adsb >= adsb_interval_ms_ || refresh)) {
@@ -410,12 +477,28 @@ void SkyRadar::net_task_() {
       metar_fetched_ms_ = millis();
       fetch_metar_();
     }
-    // NOTAMs need the clock (validity times).
-    if (notam_enabled_ && epoch_now_() > 0 &&
-        (first_notam || millis() - notam_fetched_ms_ >= notam_interval_ms_ || refresh)) {
+    // NOTAMs need the clock (validity times). Paid / limited APIs (ICAO: 100 free calls): the time of the
+    // last call is kept in flash, so restarts and refresh taps do not use up calls.
+    const int64_t epoch = epoch_now_();
+    if (notam_enabled_ && epoch > 0) {
+      const int64_t since = epoch - last_notam_epoch_;
+      const int64_t interval_s = notam_interval_ms_ / 1000;
+      const bool due = since >= interval_s || since < 0;
+      const bool boot = first_notam && since >= 1800;
+      const bool tapped = refresh && since >= 1800;
+      if (due || boot || tapped || notam_force_.exchange(false)) {
+        last_notam_epoch_ = epoch;
+        notam_ts_pref_.save(&last_notam_epoch_);
+        notam_fetched_ms_ = millis();
+        fetch_notams_();
+      }
       first_notam = false;
-      notam_fetched_ms_ = millis();
-      fetch_notams_();
+    }
+    if (airspace_enabled_ && epoch_now_() > 0 &&
+        (first_airspace || millis() - last_airspace >= airspace_interval_ms_ || refresh)) {
+      first_airspace = false;
+      last_airspace = millis();
+      fetch_airspace_();
     }
     if (routes_enabled_ && millis() - last_route >= 3000) {
       last_route = millis();
@@ -453,6 +536,69 @@ void SkyRadar::fetch_adsb_() {
     adsb_ok_ = feeds_.adsb_failures < 3;
     ESP_LOGW(TAG, "ADS-B request failed: %d", status);
   }
+}
+
+void SkyRadar::fetch_airspace_() {
+  HttpGet http(airspace_url_, 20000);
+  int status = http.open();
+  if (status != 200) {
+    ESP_LOGW(TAG, "Airspace use plan request failed: %d", status);
+    return;
+  }
+  double lat, lon;
+  float range;
+  {
+    std::lock_guard<std::mutex> lock(mutex_);
+    lat = home_lat_;
+    lon = home_lon_;
+    range = range_km_;
+  }
+  const int64_t now = epoch_now_();
+  JsonDocument filter, doc;
+  airspace_build_filter(filter);
+  std::vector<Zone> list;
+  int n = for_each_array_element(http, doc, filter, [&](JsonObject o) {
+    Zone z;
+    if (parse_zone(o, lat, lon, std::max(range, 25.0f) + 15.0, now, z)) list.push_back(z);
+  }, 400);
+  if (n < 0) {
+    ESP_LOGW(TAG, "Airspace use plan: invalid JSON");
+    return;
+  }
+  // Over home first, then active, then by distance; keep 16.
+  std::sort(list.begin(), list.end(), [now](const Zone &a, const Zone &b) {
+    if (a.inside != b.inside) return a.inside;
+    const bool aa = zone_active(a, now), ba = zone_active(b, now);
+    if (aa != ba) return aa;
+    return a.dist_km < b.dist_km;
+  });
+  if (list.size() > 16) list.resize(16);
+  ESP_LOGI(TAG, "Airspace: %d zones in the plan, %u nearby", n, static_cast<unsigned>(list.size()));
+  std::lock_guard<std::mutex> lock(mutex_);
+  zones_ = std::move(list);
+}
+
+int SkyRadar::zone_count(bool active_only) {
+  std::lock_guard<std::mutex> lock(mutex_);
+  const int64_t now = epoch_now_();
+  int c = 0;
+  for (const Zone &z : zones_)
+    if (!active_only || zone_active(z, now)) c++;
+  return c;
+}
+
+std::string SkyRadar::zones_text() {
+  std::lock_guard<std::mutex> lock(mutex_);
+  const int64_t now = epoch_now_();
+  std::string s;
+  for (const Zone &z : zones_) {
+    if (!zone_active(z, now)) continue;
+    char b[48];
+    snprintf(b, sizeof(b), "%s%s %s-%s", z.designator, z.inside ? " (nad Tobą)" : "", z.lower, z.upper);
+    if (s.size() + strlen(b) > 240) break;
+    s += (s.empty() ? "" : ", ") + std::string(b);
+  }
+  return s.empty() ? "brak" : s;
 }
 
 void SkyRadar::fetch_metar_() {
@@ -656,6 +802,7 @@ void SkyRadar::touch_up() {
 
 void SkyRadar::handle_gesture_(const Gesture &g) {
   last_cycle_ms_ = millis();  // pause auto-cycling while the user is interacting
+  redraw_requested_ = true;
   switch (g.type) {
     case GestureType::SWIPE_LEFT:
       next_screen();
@@ -784,6 +931,7 @@ std::string SkyRadar::get_screen_name() const { return screen_title(screen_); }
 void SkyRadar::set_screen(int s) {
   if (s < 0 || s >= SCREEN_COUNT) return;
   screen_ = static_cast<uint8_t>(s);
+  redraw_requested_ = true;
   if (s == SCREEN_LIST) list_scroll_ = 0;
   if (s == SCREEN_ALERTS) alert_scroll_ = 0;
 }
@@ -851,6 +999,7 @@ void SkyRadar::cycle_brightness() {
 void SkyRadar::show_toast(const std::string &text, uint32_t ms) {
   toast_ = text;
   toast_until_ = millis() + ms;
+  redraw_requested_ = true;
 }
 
 void SkyRadar::set_manual_alert(const std::string &key, const std::string &title, const std::string &text,

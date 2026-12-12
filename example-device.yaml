@@ -5,7 +5,8 @@ substitutions:
   latitude: "49.9823"      # your position (also changeable later from Home Assistant)
   longitude: "21.8690"
   range_km: "25"
-  icao_api_key: !secret icao_api_key   # optional: NOTAMs from the ICAO API Data Service; "" to disable
+  # NOTAM key: easiest to enter in Home Assistant ("Klucz ICAO API (NOTAM)"); or put it here / in secrets.
+  icao_api_key: ""
 
 external_components:
   - source: github://mryndak/esphome-sky-radar@v1.0.0

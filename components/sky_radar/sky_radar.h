@@ -19,6 +19,7 @@
 #endif
 
 #include "airport_info.h"
+#include "airspace.h"
 #include "alerts.h"
 #include "gesture.h"
 #include "routes.h"
@@ -146,6 +147,27 @@ class SkyRadar : public Component
   void set_airport_icao(const std::string &icao);
   /// Forget the settings changed at run time and use the YAML configuration again.
   void reset_settings();
+  /// NOTAM API key set from Home Assistant (persisted, overrides YAML). Empty: back to the YAML key.
+  void set_notam_api_key(const std::string &key);
+  /// The component drives display refreshes: fast on the radar screen (sweep animation), 1 s elsewhere,
+  /// immediately after a touch. Give the display `update_interval: never`.
+  void set_display(display::Display *d) { display_ = d; }
+  void set_airspace(bool enabled, const std::string &url, uint32_t interval_ms) {
+    airspace_enabled_ = enabled;
+    airspace_url_ = url;
+    airspace_interval_ms_ = interval_ms;
+  }
+  int zone_count(bool active_only);
+  std::string zones_text();
+  void set_sweep(bool on, uint32_t period_ms, uint32_t frame_ms) {
+    sweep_ = on;
+    sweep_period_ms_ = period_ms;
+    sweep_frame_ms_ = frame_ms;
+  }
+  void set_sweep_enabled(bool on) { sweep_ = on; }
+  bool get_sweep_enabled() const { return sweep_; }
+  /// "" when no key, otherwise a mask: the key itself is never sent back.
+  std::string notam_api_key_masked();
   double get_latitude() const { return home_lat_; }
   double get_longitude() const { return home_lon_; }
   std::string get_airport_icao();
@@ -234,7 +256,13 @@ class SkyRadar : public Component
   bool metar_enabled_{true};
   std::string metar_url_;
   uint32_t metar_interval_ms_{600000};
-  bool notam_enabled_{false};
+  std::atomic<bool> notam_enabled_{false};
+  bool yaml_notam_enabled_{false};
+  std::string yaml_notam_key_;
+  ESPPreferenceObject key_pref_;
+  ESPPreferenceObject notam_ts_pref_;
+  int64_t last_notam_epoch_{0};
+  std::atomic<bool> notam_force_{false};
   std::string notam_url_, notam_api_key_, notam_locations_;
   uint32_t notam_interval_ms_{3 * 3600 * 1000};
   bool routes_enabled_{true};
@@ -266,6 +294,19 @@ class SkyRadar : public Component
   Metar metar_;
   std::vector<Notam> notams_;
   FeedStatus feeds_;
+  display::Display *display_{nullptr};
+  bool airspace_enabled_{true};
+  std::string airspace_url_;
+  uint32_t airspace_interval_ms_{600000};
+  std::vector<Zone> zones_;  // guarded by mutex_
+  void fetch_airspace_();
+  void draw_zones_(display::Display &it);
+  bool sweep_{true};
+  uint32_t sweep_period_ms_{4000};
+  uint32_t sweep_frame_ms_{125};
+  uint32_t last_frame_ms_{0};
+  std::atomic<bool> redraw_requested_{false};
+  void draw_sweep_(display::Display &it, float angle);
   std::atomic<bool> refresh_requested_{false};
   std::atomic<bool> ogn_reconnect_{false};
   std::atomic<bool> adsb_ok_{false};
