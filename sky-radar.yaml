@@ -469,6 +469,8 @@ text:
 switch:
   - platform: template
     name: Animacja radaru
+    # State comes from the component; do not switch it at boot.
+    restore_mode: DISABLED
     icon: mdi:radar
     lambda: return id(radar).get_sweep_enabled();
     turn_on_action:
@@ -477,6 +479,8 @@ switch:
       - lambda: id(radar).set_sweep_enabled(false);
   - platform: template
     name: Automatyczne przełączanie ekranów
+    # State comes from the component; do not switch it at boot.
+    restore_mode: DISABLED
     icon: mdi:autorenew
     lambda: return id(radar).get_auto_cycle();
     turn_on_action:
