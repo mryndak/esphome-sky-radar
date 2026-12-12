@@ -140,7 +140,6 @@ touchscreen:
     display: tft
     cs_pin: GPIO14
     interrupt_pin: GPIO27
-    update_interval: 40ms
     threshold: 400
     calibration:
       x_min: ${touch_x_min}

@@ -6,3 +6,4 @@ tests/ArduinoJson.h
 *.bin
 .vscode/
 .claude/
+/device/
