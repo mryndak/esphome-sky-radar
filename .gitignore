@@ -5,3 +5,4 @@ tests/build/
 tests/ArduinoJson.h
 *.bin
 .vscode/
+.claude/
