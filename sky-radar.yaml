@@ -22,7 +22,7 @@ substitutions:
   touch_x_max: "3860"
   touch_y_min: "340"
   touch_y_max: "3860"
-  touch_threshold: "400"   # minimum pressure; lower it if light touches are missed
+  touch_threshold: "150"   # minimum pressure (noise stays below ~60); lower = more sensitive
   touch_swap_xy: "false"
   touch_mirror_x: "false"
   touch_mirror_y: "false"
