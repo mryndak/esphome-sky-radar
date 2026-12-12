@@ -3,8 +3,8 @@
 #
 # Wiring (see docs/wiring.svg):
 #   TFT  VCC->3V3*, GND->GND, CS->GPIO5, RESET->GPIO17, DC->GPIO16, SDI(MOSI)->GPIO23, SCK->GPIO18,
-#        LED->GPIO21, SDO(MISO)->GPIO19
-#   Touch T_CLK->GPIO18, T_CS->GPIO14, T_DIN->GPIO23, T_DO->GPIO19, T_IRQ->GPIO27
+#        LED->GPIO21, SDO(MISO) not connected
+#   Touch (own SPI bus, no shared pins) T_CLK->GPIO25, T_CS->GPIO14, T_DIN->GPIO33, T_DO->GPIO32, T_IRQ->GPIO27
 #   (*) or 5V with the J1 jumper open, see docs/wiring.md
 
 substitutions:
@@ -13,7 +13,7 @@ substitutions:
   # Radar centre (Niechobrz by default) and range in km.
   latitude: "49.9823"
   longitude: "21.8690"
-  range_km: "25"
+  range_km: "40"
   timezone: Europe/Warsaw
   # ICAO API Data Service key for NOTAMs (optional, leave empty to disable).
   icao_api_key: ""
@@ -22,9 +22,14 @@ substitutions:
   touch_x_max: "3860"
   touch_y_min: "340"
   touch_y_max: "3860"
+  touch_threshold: "400"   # minimum pressure; lower it if light touches are missed
   touch_swap_xy: "false"
   touch_mirror_x: "false"
   touch_mirror_y: "false"
+  # Touch controller SPI bus, separate from the display's (GPIO18/23): T_CLK, T_DIN, T_DO.
+  touch_clk_pin: GPIO25
+  touch_mosi_pin: GPIO33
+  touch_miso_pin: GPIO32
 
 esphome:
   name: ${name}
@@ -81,9 +86,15 @@ time:
     timezone: ${timezone}
 
 spi:
-  clk_pin: GPIO18
-  mosi_pin: GPIO23
-  miso_pin: GPIO19
+  # Display: write only, its SDO(MISO) stays unconnected (on many modules it does not release the line).
+  - id: spi_tft
+    clk_pin: GPIO18
+    mosi_pin: GPIO23
+  # Touch: own bus, so a display wire can never disturb the touch controller.
+  - id: spi_touch
+    clk_pin: ${touch_clk_pin}
+    mosi_pin: ${touch_mosi_pin}
+    miso_pin: ${touch_miso_pin}
 
 output:
   - platform: ledc
@@ -124,12 +135,13 @@ display:
   - platform: mipi_spi
     id: tft
     model: ILI9341
+    spi_id: spi_tft
     cs_pin: GPIO5
     dc_pin: GPIO16
     reset_pin: GPIO17
     data_rate: 40MHz
     # ESP32 without PSRAM: draw in 4 slices of 38 kB.
-    buffer_size: 25%
+    buffer_size: 50%   # 2 render passes per frame; 25% saves ~38 kB RAM but halves the frame rate
     # Refreshes are driven by sky_radar (radar sweep animation, instant reaction to touch).
     update_interval: never
     lambda: id(radar).draw(it);
@@ -138,9 +150,10 @@ touchscreen:
   - platform: xpt2046
     id: touch
     display: tft
+    spi_id: spi_touch
     cs_pin: GPIO14
     interrupt_pin: GPIO27
-    threshold: 400
+    threshold: ${touch_threshold}
     calibration:
       x_min: ${touch_x_min}
       x_max: ${touch_x_max}
@@ -168,8 +181,8 @@ sky_radar:
   backlight_id: backlight
   display_id: tft
   sweep:
-    period: 4s           # one revolution of the beam
-    frame_interval: 125ms  # ~8 frames/s on the radar screen
+    period: 6s           # one revolution of the beam
+    frame_interval: 100ms  # up to 10 frames/s on the radar screen
   font_small: f_small
   font_medium: f_medium
   font_large: f_large

@@ -28,14 +28,14 @@ Bez przycisków — całą obsługę zapewnia dotyk.
 | CS | GPIO5 | CS ekranu |
 | RESET | GPIO17 | |
 | DC | GPIO16 | |
-| SDI (MOSI) | GPIO23 | wspólne z T_DIN |
-| SCK | GPIO18 | wspólne z T_CLK |
+| SDI (MOSI) | GPIO23 | |
+| SCK | GPIO18 | |
 | LED | GPIO21 | podświetlenie (PWM) |
-| SDO (MISO) | GPIO19 | wspólne z T_DO |
-| T_CLK | GPIO18 | |
+| SDO (MISO) | — (nie podłączaj) | zakłóca dotyk na części modułów; ESPHome nie czyta z ekranu |
+| T_CLK | GPIO25 | dotyk ma własną magistralę SPI |
 | T_CS | GPIO14 | CS dotyku |
-| T_DIN | GPIO23 | |
-| T_DO | GPIO19 | |
+| T_DIN | GPIO33 | |
+| T_DO | GPIO32 | |
 | T_IRQ | GPIO27 | przerwanie dotyku |
 
 Więcej: [docs/wiring.md](docs/wiring.md).
@@ -52,7 +52,7 @@ Pięć ekranów: **Radar**, **Lista**, **Szczegóły**, **Lotnisko**, **Alerty**
 |---|---|
 | przesunięcie w lewo / w prawo | następny / poprzedni ekran |
 | przytrzymanie (0,8 s) | jasność podświetlenia: 100 → 60 → 25 → 5 % |
-| stuknięcie w środek paska stanu | zasięg 10 / 25 / 50 / 100 km |
+| stuknięcie w środek paska stanu | zasięg 10 / 25 / 40 / 60 / 100 km (domyślnie 40) |
 | stuknięcie w ikonę alertu lub baner | ekran Alerty |
 | **Radar:** stuknięcie w samolot | wybór; stuknięcie w panel na dole → Szczegóły |
 | **Radar:** w górę / w dół | przybliż / oddal |

@@ -370,16 +370,22 @@ void SkyRadar::draw_radar_(Display &it) {
   const float sweep_angle =
       sweep_on ? 360.0f * static_cast<float>(millis() % sweep_period_ms_) / static_cast<float>(sweep_period_ms_) : 0;
   if (sweep_on) draw_sweep_(it, sweep_angle);
-  // Rings and cross.
-  it.circle(cx, cy, r / 3, C_GRID);
-  it.circle(cx, cy, 2 * r / 3, C_GRID);
+  // Rings at round distances (e.g. 10/20/30 km inside a 40 km outer ring), outer ring = range.
+  static const float NICE[] = {1, 2, 2.5f, 5, 10, 20, 25, 50};
+  float ring_step = NICE[0];
+  for (float s : NICE)
+    if (range_km_ / s >= 2.5f) ring_step = s;
+  char b[16];
+  for (float d = ring_step; d < range_km_ - 0.01f; d += ring_step) {
+    const int rr = static_cast<int>(std::lround(r * d / range_km_));
+    it.circle(cx, cy, rr, C_GRID);
+    snprintf(b, sizeof(b), "%g", d);
+    it.print(cx + 3, cy - rr, f_small_, Color(47, 107, 82), TextAlign::TOP_LEFT, b);
+  }
   it.circle(cx, cy, r, C_GRID_OUT);
   dashed_line(it, cx, cy - r, cx, cy + r, C_GRID);
   dashed_line(it, cx - r, cy, cx + r, cy, C_GRID);
   it.print(cx, cy - r - 1, f_small_, C_GREEN, TextAlign::BOTTOM_CENTER, "N");
-  char b[16];
-  snprintf(b, sizeof(b), "%.0f", range_km_ / 3);
-  it.print(cx + 3, cy - r / 3, f_small_, Color(47, 107, 82), TextAlign::TOP_LEFT, b);
   snprintf(b, sizeof(b), "%.0f km", range_km_);
   it.print(cx + 3, cy - r, f_small_, Color(47, 107, 82), TextAlign::TOP_LEFT, b);
   it.horizontal_line(cx - 3, cy, 7, C_TEXT);

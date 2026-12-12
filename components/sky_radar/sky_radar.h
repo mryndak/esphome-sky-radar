@@ -306,6 +306,9 @@ class SkyRadar : public Component
   uint32_t sweep_frame_ms_{125};
   uint32_t last_frame_ms_{0};
   std::atomic<bool> redraw_requested_{false};
+  bool bogus_warned_{false};
+  uint64_t frame_us_sum_{0};
+  uint32_t frame_count_{0};
   void draw_sweep_(display::Display &it, float angle);
   std::atomic<bool> refresh_requested_{false};
   std::atomic<bool> ogn_reconnect_{false};

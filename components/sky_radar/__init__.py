@@ -140,7 +140,7 @@ CONFIG_SCHEMA = cv.Schema(
         cv.GenerateID(): cv.declare_id(SkyRadar),
         cv.Required(CONF_LATITUDE): _latitude,
         cv.Required(CONF_LONGITUDE): _longitude,
-        cv.Optional(CONF_RANGE, default=25): cv.float_range(min=2, max=250),  # km
+        cv.Optional(CONF_RANGE, default=40): cv.float_range(min=2, max=250),  # km
         cv.Required(CONF_TIME_ID): cv.use_id(time.RealTimeClock),
         cv.Required(CONF_FONT_SMALL): cv.use_id(font.Font),
         cv.Required(CONF_FONT_MEDIUM): cv.use_id(font.Font),
@@ -152,10 +152,10 @@ CONFIG_SCHEMA = cv.Schema(
         cv.Optional(CONF_SWEEP, default={}): cv.Schema(
             {
                 cv.Optional(CONF_ENABLED, default=True): cv.boolean,
-                cv.Optional(CONF_PERIOD, default="4s"): cv.All(
+                cv.Optional(CONF_PERIOD, default="6s"): cv.All(
                     cv.positive_time_period_milliseconds, cv.Range(min=cv.TimePeriod(seconds=1))
                 ),
-                cv.Optional(CONF_FRAME_INTERVAL, default="125ms"): cv.All(
+                cv.Optional(CONF_FRAME_INTERVAL, default="100ms"): cv.All(
                     cv.positive_time_period_milliseconds, cv.Range(min=cv.TimePeriod(milliseconds=50))
                 ),
             }

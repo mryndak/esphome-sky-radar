@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 1057" width="1240" height="1057" font-family="Segoe UI, Roboto, Helvetica, Arial, sans-serif">
 <rect width="1240" height="1057" fill="#0b1117"/>
 <text x="40" y="48" fill="#e6edf3" font-size="26" font-weight="700">Sky Radar — podłączenie ekranu 2.8" (ILI9341 + XPT2046) do ESP32-32U</text>
-<text x="40" y="76" fill="#8b98a7" font-size="15">Ekran i dotyk dzielą jedną magistralę SPI (SCK 18, MOSI 23, MISO 19); każdy ma własny CS. Widok od strony pinów.</text>
+<text x="40" y="76" fill="#8b98a7" font-size="15">Ekran: SPI na GPIO18/23. Dotyk: osobna magistrala SPI na GPIO25/33/32 — żaden pin nie ma dwóch przewodów. Widok od strony pinów.</text>
 <rect x="140" y="140" width="300" height="650" rx="10" fill="#1e293b" stroke="#475569" stroke-width="2"/>
 <rect x="235" y="90" width="110" height="60" rx="4" fill="#334155" stroke="#475569"/>
 <text x="290" y="115" fill="#94a3b8" font-size="12" text-anchor="middle">antena U.FL</text>
@@ -22,12 +22,12 @@
 <text x="172" y="325" fill="#64748b" font-size="13" font-weight="400">GPIO34</text>
 <circle cx="158" cy="350" r="7" fill="#0f172a" stroke="#94a3b8"/>
 <text x="172" y="355" fill="#64748b" font-size="13" font-weight="400">GPIO35</text>
-<circle cx="158" cy="380" r="7" fill="#0f172a" stroke="#94a3b8"/>
-<text x="172" y="385" fill="#64748b" font-size="13" font-weight="400">GPIO32</text>
-<circle cx="158" cy="410" r="7" fill="#0f172a" stroke="#94a3b8"/>
-<text x="172" y="415" fill="#64748b" font-size="13" font-weight="400">GPIO33</text>
-<circle cx="158" cy="440" r="7" fill="#0f172a" stroke="#94a3b8"/>
-<text x="172" y="445" fill="#64748b" font-size="13" font-weight="400">GPIO25</text>
+<circle cx="158" cy="380" r="7" fill="#fbbf24" stroke="#94a3b8"/>
+<text x="172" y="385" fill="#e6edf3" font-size="13" font-weight="700">GPIO32</text>
+<circle cx="158" cy="410" r="7" fill="#fbbf24" stroke="#94a3b8"/>
+<text x="172" y="415" fill="#e6edf3" font-size="13" font-weight="700">GPIO33</text>
+<circle cx="158" cy="440" r="7" fill="#fbbf24" stroke="#94a3b8"/>
+<text x="172" y="445" fill="#e6edf3" font-size="13" font-weight="700">GPIO25</text>
 <circle cx="158" cy="470" r="7" fill="#fbbf24" stroke="#94a3b8"/>
 <text x="172" y="475" fill="#e6edf3" font-size="13" font-weight="700">GPIO26</text>
 <circle cx="158" cy="500" r="7" fill="#fbbf24" stroke="#94a3b8"/>
@@ -62,8 +62,8 @@
 <text x="408" y="355" fill="#e6edf3" font-size="13" text-anchor="end" font-weight="700">GPIO21</text>
 <circle cx="422" cy="380" r="7" fill="#fbbf24" stroke="#94a3b8"/>
 <text x="408" y="385" fill="#e6edf3" font-size="13" text-anchor="end" font-weight="700">GND</text>
-<circle cx="422" cy="410" r="7" fill="#fbbf24" stroke="#94a3b8"/>
-<text x="408" y="415" fill="#e6edf3" font-size="13" text-anchor="end" font-weight="700">GPIO19</text>
+<circle cx="422" cy="410" r="7" fill="#0f172a" stroke="#94a3b8"/>
+<text x="408" y="415" fill="#64748b" font-size="13" text-anchor="end" font-weight="400">GPIO19</text>
 <circle cx="422" cy="440" r="7" fill="#fbbf24" stroke="#94a3b8"/>
 <text x="408" y="445" fill="#e6edf3" font-size="13" text-anchor="end" font-weight="700">GPIO18</text>
 <circle cx="422" cy="470" r="7" fill="#fbbf24" stroke="#94a3b8"/>
@@ -107,16 +107,14 @@
 <circle cx="429" cy="440" r="3.5" fill="#eab308"/>
 <path d="M429,350 H596 V412 H810" fill="none" stroke="#f8fafc" stroke-width="3" stroke-linejoin="round" opacity="0.92"/>
 <circle cx="429" cy="350" r="3.5" fill="#f8fafc"/>
-<path d="M429,410 H614 V448 H810" fill="none" stroke="#22c55e" stroke-width="3" stroke-linejoin="round" opacity="0.92"/>
-<circle cx="429" cy="410" r="3.5" fill="#22c55e"/>
-<path d="M429,440 H632 V484 H810" fill="none" stroke="#eab308" stroke-width="3" stroke-linejoin="round" opacity="0.92"/>
-<circle cx="429" cy="440" r="3.5" fill="#eab308"/>
+<path d="M151,440 H54 V853 H632 V484 H810" fill="none" stroke="#eab308" stroke-width="3" stroke-linejoin="round" opacity="0.92"/>
+<circle cx="151" cy="440" r="3.5" fill="#eab308"/>
 <path d="M151,530 H90 V829 H650 V520 H810" fill="none" stroke="#06b6d4" stroke-width="3" stroke-linejoin="round" opacity="0.92"/>
 <circle cx="151" cy="530" r="3.5" fill="#06b6d4"/>
-<path d="M429,230 H668 V556 H810" fill="none" stroke="#3b82f6" stroke-width="3" stroke-linejoin="round" opacity="0.92"/>
-<circle cx="429" cy="230" r="3.5" fill="#3b82f6"/>
-<path d="M429,410 H686 V592 H810" fill="none" stroke="#22c55e" stroke-width="3" stroke-linejoin="round" opacity="0.92"/>
-<circle cx="429" cy="410" r="3.5" fill="#22c55e"/>
+<path d="M151,410 H38 V863 H668 V556 H810" fill="none" stroke="#3b82f6" stroke-width="3" stroke-linejoin="round" opacity="0.92"/>
+<circle cx="151" cy="410" r="3.5" fill="#3b82f6"/>
+<path d="M151,380 H22 V873 H686 V592 H810" fill="none" stroke="#22c55e" stroke-width="3" stroke-linejoin="round" opacity="0.92"/>
+<circle cx="151" cy="380" r="3.5" fill="#22c55e"/>
 <path d="M151,500 H70 V843 H704 V628 H810" fill="none" stroke="#84cc16" stroke-width="3" stroke-linejoin="round" opacity="0.92"/>
 <circle cx="151" cy="500" r="3.5" fill="#84cc16"/>
 <rect x="810" y="151" width="16" height="18" fill="#fbbf24" stroke="#78350f"/>
@@ -145,26 +143,26 @@
 <text x="794" y="407" fill="#f8fafc" font-size="12" text-anchor="end" font-weight="700">GPIO21</text>
 <rect x="810" y="439" width="16" height="18" fill="#fbbf24" stroke="#78350f"/>
 <text x="834" y="453" fill="#fff" font-size="14" font-weight="700">SDO(MISO)</text>
-<text x="794" y="443" fill="#22c55e" font-size="12" text-anchor="end" font-weight="700">GPIO19</text>
+<text x="794" y="443" fill="#64748b" font-size="12" text-anchor="end" font-weight="700">nie podłączaj</text>
 <rect x="810" y="475" width="16" height="18" fill="#fbbf24" stroke="#78350f"/>
 <text x="834" y="489" fill="#fff" font-size="14" font-weight="700">T_CLK</text>
-<text x="794" y="479" fill="#eab308" font-size="12" text-anchor="end" font-weight="700">GPIO18</text>
+<text x="794" y="479" fill="#eab308" font-size="12" text-anchor="end" font-weight="700">GPIO25</text>
 <rect x="810" y="511" width="16" height="18" fill="#fbbf24" stroke="#78350f"/>
 <text x="834" y="525" fill="#fff" font-size="14" font-weight="700">T_CS</text>
 <text x="794" y="515" fill="#06b6d4" font-size="12" text-anchor="end" font-weight="700">GPIO14</text>
 <rect x="810" y="547" width="16" height="18" fill="#fbbf24" stroke="#78350f"/>
 <text x="834" y="561" fill="#fff" font-size="14" font-weight="700">T_DIN</text>
-<text x="794" y="551" fill="#3b82f6" font-size="12" text-anchor="end" font-weight="700">GPIO23</text>
+<text x="794" y="551" fill="#3b82f6" font-size="12" text-anchor="end" font-weight="700">GPIO33</text>
 <rect x="810" y="583" width="16" height="18" fill="#fbbf24" stroke="#78350f"/>
 <text x="834" y="597" fill="#fff" font-size="14" font-weight="700">T_DO</text>
-<text x="794" y="587" fill="#22c55e" font-size="12" text-anchor="end" font-weight="700">GPIO19</text>
+<text x="794" y="587" fill="#22c55e" font-size="12" text-anchor="end" font-weight="700">GPIO32</text>
 <rect x="810" y="619" width="16" height="18" fill="#fbbf24" stroke="#78350f"/>
 <text x="834" y="633" fill="#fff" font-size="14" font-weight="700">T_IRQ</text>
 <text x="794" y="623" fill="#84cc16" font-size="12" text-anchor="end" font-weight="700">GPIO27</text>
 <text x="40" y="893" fill="#e6edf3" font-size="17" font-weight="700">Uwagi</text>
 <text x="40" y="921" fill="#cbd5e1" font-size="14">• Zasilanie: VCC do 3V3 ESP32 (lub do 5V — moduł ma własny stabilizator, zworka J1 musi być wtedy otwarta, tak jest fabrycznie).</text>
 <text x="40" y="945" fill="#cbd5e1" font-size="14">• LED (podświetlenie) przez GPIO21 — jasność regulowana PWM. Gdy ekran jest ciemny: na próbę LED wprost do 3V3.</text>
-<text x="40" y="969" fill="#cbd5e1" font-size="14">• Dotyk XPT2046 korzysta z tych samych linii SPI co ekran (SCK, MOSI, MISO) — osobny jest tylko T_CS i T_IRQ.</text>
+<text x="40" y="969" fill="#cbd5e1" font-size="14">• Dotyk XPT2046 ma własną magistralę SPI (GPIO25/33/32); SDO(MISO) ekranu zostaw niepodłączone.</text>
 <text x="40" y="993" fill="#cbd5e1" font-size="14">• Opcjonalnie: pasywny brzęczyk — GPIO26 → (+), GND → (−) — dla alarmów krytycznych.</text>
 <text x="40" y="1017" fill="#cbd5e1" font-size="14">• GPIO5 to pin „strapping”: jako CS ekranu działa poprawnie; nie dokładaj na nim rezystora do masy.</text>
 </svg>

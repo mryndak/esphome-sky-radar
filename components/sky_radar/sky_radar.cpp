@@ -3,6 +3,7 @@
 #include <cmath>
 #include <cstdio>
 #include <algorithm>
+#include <esp_heap_caps.h>
 #include <cctype>
 #include <cstring>
 
@@ -44,7 +45,7 @@ static const uint32_t KEY_MAGIC = 0x534B4B01;
 
 static const char *const TAG = "sky_radar";
 static const char *const VERSION = "1.0.0";
-static const float RANGE_STEPS[] = {10, 25, 50, 100};
+static const float RANGE_STEPS[] = {10, 25, 40, 60, 100};
 static const float BRIGHTNESS_STEPS[] = {1.0f, 0.6f, 0.25f, 0.05f};
 static const size_t MAX_NOTAMS = 20;
 static const uint32_t ROUTE_MAX_AGE_MS = 6 * 3600 * 1000;
@@ -317,7 +318,17 @@ void SkyRadar::loop() {
     const uint32_t frame = animate ? sweep_frame_ms_ : 1000;
     if (redraw_requested_.exchange(false) || now - last_frame_ms_ >= frame) {
       last_frame_ms_ = now;
+      const uint32_t t0 = micros();
       display_->update();
+      frame_us_sum_ += micros() - t0;
+      if (++frame_count_ >= 50) {
+        ESP_LOGV(TAG, "Display frame: %u ms average, free heap %u B, largest block %u B",
+                 static_cast<unsigned>(frame_us_sum_ / frame_count_ / 1000),
+                 static_cast<unsigned>(heap_caps_get_free_size(MALLOC_CAP_8BIT)),
+                 static_cast<unsigned>(heap_caps_get_largest_free_block(MALLOC_CAP_8BIT)));
+        frame_us_sum_ = 0;
+        frame_count_ = 0;
+      }
     }
   }
   if (auto_cycle_ && now - last_cycle_ms_ >= 15000 && !touch_active_) {
@@ -780,9 +791,22 @@ void SkyRadar::ogn_task_() {
 // ------------------------------------------------------------------ touch
 
 #ifdef USE_TOUCHSCREEN
-void SkyRadar::touch(touchscreen::TouchPoint tp) { touch_down(tp.x, tp.y); }
+// A raw reading of (0, 0) means the touch controller's data line reads all zeros (e.g. the display's
+// SDO/MISO holding the shared line low): it is not a finger, ignore it so it cannot block all gestures.
+static bool bogus_touch(const touchscreen::TouchPoint &tp) { return tp.x_raw == 0 && tp.y_raw == 0; }
+
+void SkyRadar::touch(touchscreen::TouchPoint tp) {
+  if (bogus_touch(tp)) {
+    if (!bogus_warned_) {
+      ESP_LOGW(TAG, "Touch controller reads only zeros: disconnect the display's SDO(MISO) wire, check T_DO/T_CS");
+      bogus_warned_ = true;
+    }
+    return;
+  }
+  touch_down(tp.x, tp.y);
+}
 void SkyRadar::update(const touchscreen::TouchPoints_t &tpoints) {
-  if (!tpoints.empty()) touch_move(tpoints[0].x, tpoints[0].y);
+  if (!tpoints.empty() && !bogus_touch(tpoints[0]) && touch_active_) touch_move(tpoints[0].x, tpoints[0].y);
 }
 void SkyRadar::release() { touch_up(); }
 #endif
