@@ -17,14 +17,14 @@ są ekstrapolowane z prędkości i kursu, więc samoloty płynnie się przesuwaj
 
 | Plik | Gdzie |
 |---|---|
-| `www/sky-radar-map-card.js` | `/config/www/` → zasób dashboardu `/local/sky-radar-map-card.js?v=1.0.1` (typ *JavaScript module*) |
+| `www/sky-radar-map-card.js` | `/config/www/` → zasób dashboardu `/local/sky-radar-map-card.js?v=1.0.2` (typ *JavaScript module*) |
 | `packages/sky_radar_map.yaml` | sensor REST `sensor.sky_radar_ads_b` (adsb.lol co 10 s) + wykluczenie z `recorder` |
 | `dashboard/radar-view.yaml` | widok *Radar* (typ sections) — mapa + wszystkie encje Sky Radar |
 
 ## Instalacja
 
 1. Skopiuj `www/sky-radar-map-card.js` do `/config/www/`.
-2. *Ustawienia → Panele → ⋮ → Zasoby → Dodaj*: `/local/sky-radar-map-card.js?v=1.0.1`, typ *JavaScript module*
+2. *Ustawienia → Panele → ⋮ → Zasoby → Dodaj*: `/local/sky-radar-map-card.js?v=1.0.2`, typ *JavaScript module*
    (po każdej aktualizacji pliku podbij `?v=`).
 3. Dodaj sensor REST i wykluczenie z bazy z `packages/sky_radar_map.yaml`, sprawdź konfigurację i **zrestartuj HA**.
 4. W dashboardzie dodaj widok i wklej `dashboard/radar-view.yaml`.

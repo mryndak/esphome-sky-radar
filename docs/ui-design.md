@@ -2,23 +2,23 @@
 
 Wspólne elementy:
 
-- **Pasek stanu** (18 px): godzina, tytuł ekranu (na Radarze z zasięgiem — stuknięcie zmienia zasięg), kropki
+- **Pasek stanu** (20 px, z linią u dołu): godzina, tytuł ekranu (na Radarze z zasięgiem — stuknięcie zmienia zasięg), kropki
   pięciu ekranów, kropka zdrowia danych (zielona: świeże ADS-B, żółta: opóźnione, czerwona: brak), trójkąt
   z liczbą alertów (miga przy krytycznym).
-- **Baner** (16 px) pod paskiem — najważniejszy niepotwierdzony alert (pomarańczowy: uwaga, czerwony: krytyczny).
+- **Baner** (17 px) pod paskiem — najważniejszy niepotwierdzony alert (pomarańczowy: uwaga, czerwony: krytyczny).
 - **Stopka** (20 px) — podpowiedź gestów dla bieżącego ekranu.
 
 ## 1 · Radar
 
-Ty w środku (+), pierścienie co ⅓ zasięgu, północ u góry. Pas lotniska jako biała kreska z kodem ICAO. Samoloty
+Ty w środku (+), okręgi w okrągłych odległościach (przy 40 km: 10/20/30/40) z opisami na czarnym podkładzie, wiązka radaru (turkusowa), północ u góry. Pas lotniska jako biała kreska z kodem ICAO. Samoloty
 jako ikony obrócone zgodnie z kursem (szybowiec — długie skrzydła, śmigłowiec — krzyż wirnika, paralotnia — kopuła),
-ślad ostatnich pozycji kropkami, etykieta (znak wywoławczy, wysokość/FL) dla ośmiu najbliższych. Wybrany lot
+ślad ostatnich pozycji kropkami, etykieta na czarnym podkładzie (znak wywoławczy, wysokość/FL) dla ośmiu najbliższych. Wybrany lot
 w ramce. Dolny panel (58 px): znak, typ i rejestracja, faza (PODEJŚCIE/LĄDOWANIE 27, START 09), trasa IATA → IATA
 z miastami, wysokość z prędkością pionową, prędkość, odległość i namiar.
 
 ## 2 · Lista
 
-Do 9 lotów, najbliższe u góry: kolorowy znacznik klasy, znak, trasa lub typ, wysokość ze strzałką pionową,
+Do 8 lotów (wiersze 26 px), najbliższe u góry: kolorowy pasek klasy, znak, trasa lub typ, wysokość ze strzałką pionową,
 odległość, faza. Pod listą podsumowanie: rejsowe / GA i śmigłowce / szybowce i paralotnie / wojskowe.
 
 ## 3 · Szczegóły
@@ -43,15 +43,26 @@ alerty wysłane z Home Assistant. Stuknięcie potwierdza wszystkie i wycisza brz
 
 ## Kolory
 
+Paleta pod kątem czytelności na panelu TN: czarne tło, jasny tekst, każda klasa innym odcieniem
+(w nawiasie kontrast na czarnym tle wg WCAG).
+
 | Klasa | Kolor |
 |---|---|
-| Rejsowe | `#22d3ee` |
-| GA | `#4ade80` |
-| Śmigłowce | `#e879f9` |
-| Szybowce | `#facc15` |
-| Paralotnie, balony | `#f59e0b` |
-| Wojskowe | `#fb923c` |
-| Emergency | `#ef4444` (miga) |
-| Inne | `#e2e8f0` |
+| Rejsowe | `#38e1ff` (13,4) |
+| GA | `#a3e635` (13,9) |
+| Śmigłowce | `#ff6bd5` (8,3) |
+| Szybowce | `#ffe14d` (16,1) |
+| Paralotnie, balony | `#ff9a3c` (9,9) |
+| Wojskowe | `#b79cff` (9,2) |
+| Emergency | `#ff4d4d` (6,4), miga na biało |
+| Inne | `#d1d9e0` (14,7) |
 
-Tło `#05080c`, panele `#0e141b`, czcionka Roboto Condensed (11/13/17/24 px).
+| Element | Kolor |
+|---|---|
+| Tło | `#000000` |
+| Panele / ich krawędź | `#111827` / `#374151` |
+| Tekst / drugorzędny / podpowiedzi | `#ffffff` / `#c3ccd6` (12,9) / `#9aa6b2` (8,5) |
+| Okręgi / okrąg zewnętrzny / ich opisy | `#2a6b50` / `#4f9c79` / `#86d0ad` (11,6) |
+| Wiązka radaru | `#5eead4` |
+
+Czcionka Roboto Condensed z wygładzaniem krawędzi (`bpp: 4`): 12 px (grubość 500) / 14 / 18 / 25 px (pogrubiona).
