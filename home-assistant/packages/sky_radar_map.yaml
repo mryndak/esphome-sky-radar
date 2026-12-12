@@ -1,13 +1,15 @@
 # Sky Radar — samoloty z adsb.lol dla karty mapy (custom:sky-radar-map-card).
 #
 # adsb.lol nie wysyła nagłówków CORS, więc przeglądarka nie może pobierać danych sama — robi to Home Assistant.
-# Środek i zasięg pochodzą z urządzenia Sky Radar (number.sky_radar_*), promień jak w firmware: zasięg w NM + 5.
+# Środek z urządzenia Sky Radar (number.sky_radar_*). Zasięg mapy stały 100 km: promień 59 NM (100 km = 54 NM + 5 zapasu).
+# Żeby mapa szła za zasięgiem urządzenia, zamiast 59 wstaw:
+#   {{ ((states('number.sky_radar_zasieg') | float(40)) / 1.852) | round(0, 'ceil') | int + 5 }}
 #
 # Wklej do configuration.yaml (albo użyj jako pakietu: homeassistant: packages: !include_dir_named packages)
 # i zrestartuj Home Assistant.
 rest:
   - resource_template: >-
-      https://api.adsb.lol/v2/point/{{ states('number.sky_radar_szerokosc_geograficzna') | float(49.9823) | round(4) }}/{{ states('number.sky_radar_dlugosc_geograficzna') | float(21.869) | round(4) }}/{{ ((states('number.sky_radar_zasieg') | float(40)) / 1.852) | round(0, 'ceil') | int + 5 }}
+      https://api.adsb.lol/v2/point/{{ states('number.sky_radar_szerokosc_geograficzna') | float(49.9823) | round(4) }}/{{ states('number.sky_radar_dlugosc_geograficzna') | float(21.869) | round(4) }}/59
     scan_interval: 10
     timeout: 15
     sensor:

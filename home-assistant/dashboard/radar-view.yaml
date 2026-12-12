@@ -33,7 +33,7 @@ sections:
         entity: sensor.sky_radar_ads_b
         latitude_entity: number.sky_radar_szerokosc_geograficzna
         longitude_entity: number.sky_radar_dlugosc_geograficzna
-        range_entity: number.sky_radar_zasieg
+        range_km: 100            # stały zasięg mapy; range_entity: number.sky_radar_zasieg = jak urządzenie
         alert_entity: sensor.sky_radar_alert
         map_style: dark          # dark | satellite | light | osm (przełącznik także na karcie)
         height: 620
