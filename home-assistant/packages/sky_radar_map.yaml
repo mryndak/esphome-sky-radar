@@ -1,0 +1,28 @@
+# Sky Radar — samoloty z adsb.lol dla karty mapy (custom:sky-radar-map-card).
+#
+# adsb.lol nie wysyła nagłówków CORS, więc przeglądarka nie może pobierać danych sama — robi to Home Assistant.
+# Środek i zasięg pochodzą z urządzenia Sky Radar (number.sky_radar_*), promień jak w firmware: zasięg w NM + 5.
+#
+# Wklej do configuration.yaml (albo użyj jako pakietu: homeassistant: packages: !include_dir_named packages)
+# i zrestartuj Home Assistant.
+rest:
+  - resource_template: >-
+      https://api.adsb.lol/v2/point/{{ states('number.sky_radar_szerokosc_geograficzna') | float(49.9823) | round(4) }}/{{ states('number.sky_radar_dlugosc_geograficzna') | float(21.869) | round(4) }}/{{ ((states('number.sky_radar_zasieg') | float(40)) / 1.852) | round(0, 'ceil') | int + 5 }}
+    scan_interval: 10
+    timeout: 15
+    sensor:
+      - name: Sky Radar ADS-B
+        unique_id: sky_radar_ads_b_mapa
+        icon: mdi:radar
+        value_template: "{{ value_json.ac | default([]) | length }}"
+        json_attributes:
+          - ac
+          - now
+
+# WAŻNE: atrybut `ac` (lista samolotów) zmienia się co 10 s — wyklucz sensor z bazy, inaczej urośnie o dziesiątki MB/dzień.
+# Dopisz do istniejącej sekcji recorder: w configuration.yaml:
+#
+# recorder:
+#   exclude:
+#     entities:
+#       - sensor.sky_radar_ads_b

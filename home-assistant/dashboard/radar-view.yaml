@@ -1,0 +1,137 @@
+# Widok "Radar" dla dashboardu Home Assistant (typ sections).
+# Wklej w edytorze dashboardu: ⋮ → Edytuj kartę → Edytor YAML (cały widok) albo do raw config editor jako element `views:`.
+# Wymaga: karty /local/sky-radar-map-card.js (zasób typu module) i sensora sensor.sky_radar_ads_b
+# (patrz packages/sky_radar_map.yaml). Pozostałe karty są wbudowane w HA.
+title: Radar
+path: radar
+icon: mdi:radar
+type: sections
+max_columns: 3
+dense_section_placement: true
+sections:
+  # ─────────────── Mapa z radarem (pełna szerokość)
+  - type: grid
+    column_span: 3
+    cards:
+      - type: heading
+        heading: 📡 Sky Radar
+        heading_style: title
+        badges:
+          - type: entity
+            entity: sensor.sky_radar_samoloty_w_zasiegu
+            show_state: true
+            show_icon: true
+          - type: entity
+            entity: binary_sensor.sky_radar_dane_ads_b
+            show_state: true
+            show_icon: true
+          - type: entity
+            entity: binary_sensor.sky_radar_polaczenie_ogn
+            show_state: true
+            show_icon: true
+      - type: custom:sky-radar-map-card
+        entity: sensor.sky_radar_ads_b
+        latitude_entity: number.sky_radar_szerokosc_geograficzna
+        longitude_entity: number.sky_radar_dlugosc_geograficzna
+        range_entity: number.sky_radar_zasieg
+        alert_entity: sensor.sky_radar_alert
+        map_style: dark          # dark | satellite | light | osm (przełącznik także na karcie)
+        height: 620
+        sweep: true
+        sweep_period: 4
+        labels: 8
+        trail: 20
+        grid_options:
+          columns: full
+
+  # ─────────────── Ruch w powietrzu
+  - type: grid
+    column_span: 1
+    cards:
+      - type: heading
+        heading: ✈️ Ruch w powietrzu
+        heading_style: title
+      - {type: tile, entity: sensor.sky_radar_samoloty_w_zasiegu, name: W zasięgu, grid_options: {columns: 12}}
+      - {type: tile, entity: sensor.sky_radar_loty_rejsowe, name: Rejsowe, color: cyan, grid_options: {columns: 6}}
+      - {type: tile, entity: sensor.sky_radar_loty_ga_i_smiglowce, name: GA i śmigłowce, color: green, grid_options: {columns: 6}}
+      - {type: tile, entity: sensor.sky_radar_szybowce_i_paralotnie, name: Szybowce, paralotnie, color: yellow, grid_options: {columns: 6}}
+      - {type: tile, entity: sensor.sky_radar_loty_wojskowe, name: Wojskowe, color: deep-orange, grid_options: {columns: 6}}
+      - {type: tile, entity: sensor.sky_radar_najblizszy_samolot_odleglosc, name: Najbliższy — odległość, grid_options: {columns: 6}}
+      - {type: tile, entity: sensor.sky_radar_najblizszy_samolot_wysokosc, name: Najbliższy — wysokość, grid_options: {columns: 6}}
+      - {type: tile, entity: sensor.sky_radar_najblizszy_lot, name: Najbliższy lot, grid_options: {columns: 12}}
+      - {type: tile, entity: sensor.sky_radar_wybrany_lot, name: Wybrany lot (ekran), grid_options: {columns: 12}}
+      - type: history-graph
+        title: Samoloty — 24 h
+        hours_to_show: 24
+        entities:
+          - {entity: sensor.sky_radar_samoloty_w_zasiegu, name: W zasięgu}
+          - {entity: sensor.sky_radar_loty_rejsowe, name: Rejsowe}
+          - {entity: sensor.sky_radar_loty_wojskowe, name: Wojskowe}
+        grid_options: {columns: 12}
+
+  # ─────────────── Lotnisko
+  - type: grid
+    column_span: 1
+    cards:
+      - type: heading
+        heading: 🛬 Lotnisko
+        heading_style: title
+      - {type: tile, entity: sensor.sky_radar_nazwa_lotniska, name: Lotnisko, icon: mdi:airport, grid_options: {columns: 12}}
+      - {type: tile, entity: sensor.sky_radar_status_lotniska, name: Status, grid_options: {columns: 12}}
+      - {type: tile, entity: binary_sensor.sky_radar_lotnisko_zamkniete, name: Zamknięte, grid_options: {columns: 6}}
+      - {type: tile, entity: sensor.sky_radar_pas_w_uzyciu, name: Pas w użyciu, grid_options: {columns: 6}}
+      - {type: tile, entity: sensor.sky_radar_ladowania_dzis, name: Lądowania dziś, color: cyan, grid_options: {columns: 6}}
+      - {type: tile, entity: sensor.sky_radar_starty_dzis, name: Starty dziś, color: green, grid_options: {columns: 6}}
+      - {type: tile, entity: sensor.sky_radar_ostatni_start_lub_ladowanie, name: Ostatni start / lądowanie, grid_options: {columns: 12}}
+      - {type: tile, entity: sensor.sky_radar_wiatr, name: Wiatr, grid_options: {columns: 12}}
+      - type: markdown
+        grid_options: {columns: 12}
+        content: |-
+          ### 🌦️ METAR
+          {% set m = states('sensor.sky_radar_metar') %}{% if m in ['brak','unknown','unavailable',''] %}_brak danych_{% else %}`{{ m }}`{% endif %}
+
+          ### 📻 Częstotliwości
+          {{ states('sensor.sky_radar_czestotliwosci_radiowe') | replace(', ', '  \n') }}
+
+  # ─────────────── Alerty, strefy, sterowanie
+  - type: grid
+    column_span: 1
+    cards:
+      - type: heading
+        heading: ⚠️ Alerty i strefy
+        heading_style: title
+      - {type: tile, entity: sensor.sky_radar_alert, name: Alert, icon: mdi:alert-octagon, grid_options: {columns: 12}}
+      - {type: tile, entity: sensor.sky_radar_alerty, name: Alerty, color: red, grid_options: {columns: 6}}
+      - {type: tile, entity: binary_sensor.sky_radar_emergency_w_zasiegu, name: Emergency, grid_options: {columns: 6}}
+      - {type: tile, entity: binary_sensor.sky_radar_wojsko_w_zasiegu, name: Wojsko, grid_options: {columns: 6}}
+      - {type: tile, entity: sensor.sky_radar_aktywne_notam_y, name: NOTAM-y, grid_options: {columns: 6}}
+      - {type: tile, entity: sensor.sky_radar_aktywne_strefy_w_poblizu, name: Strefy w pobliżu, grid_options: {columns: 6}}
+      - {type: tile, entity: button.sky_radar_potwierdz_alerty, name: Potwierdź alerty, grid_options: {columns: 6}}
+      - type: markdown
+        grid_options: {columns: 12}
+        content: |-
+          ### 🛡️ Strefy aktywne (PAŻP)
+          {% set z = states('sensor.sky_radar_strefy_aktywne') %}{% if z in ['brak','unknown','unavailable',''] %}_brak aktywnych stref w pobliżu_{% else %}{{ z }}{% endif %}
+      - type: heading
+        heading: 🎛️ Sterowanie
+        heading_style: subtitle
+      - type: tile
+        entity: select.sky_radar_ekran
+        name: Ekran
+        features: [{type: select-options}]
+        features_position: bottom
+        grid_options: {columns: 12}
+      - type: tile
+        entity: number.sky_radar_zasieg
+        name: Zasięg
+        features: [{type: numeric-input, style: buttons}]
+        features_position: bottom
+        grid_options: {columns: 12}
+      - {type: tile, entity: switch.sky_radar_animacja_radaru, name: Animacja, grid_options: {columns: 6}}
+      - {type: tile, entity: switch.sky_radar_automatyczne_przelaczanie_ekranow, name: Auto ekrany, grid_options: {columns: 6}}
+      - {type: tile, entity: switch.sky_radar_brzeczyk_alarmow, name: Brzęczyk, grid_options: {columns: 6}}
+      - {type: tile, entity: light.sky_radar_podswietlenie, name: Podświetlenie, grid_options: {columns: 6}}
+      - {type: tile, entity: button.sky_radar_odswiez_dane, name: Odśwież dane, grid_options: {columns: 6}}
+      - {type: tile, entity: button.sky_radar_nastepny_samolot, name: Następny samolot, grid_options: {columns: 6}}
+      - {type: tile, entity: text.sky_radar_lotnisko_icao, name: Lotnisko ICAO, grid_options: {columns: 6}}
+      - {type: tile, entity: sensor.sky_radar_wifi_sygnal, name: WiFi, grid_options: {columns: 6}}
